@@ -16,7 +16,7 @@
 
 | | |
 |---|---|
-| **1** | Clique le gros bouton bleu ci-dessus. Un fichier `lighter-hotkeys-main.zip` se télécharge. |
+| **1** | Clique le bouton bleu **TÉLÉCHARGER L'EXTENSION** ci-dessus. Un fichier `lighter-hotkeys-main.zip` se télécharge. |
 | **2** | Fais clic droit sur le ZIP → **Extraire tout**. Range le dossier obtenu dans un endroit où il restera (ex. `Documents`). **Ne le supprime jamais** : Chrome lit l'extension dedans. |
 | **3** | Dans Chrome, colle `chrome://extensions` dans la barre d'adresse et appuie sur Entrée. |
 | **4** | En haut à droite, active **Mode développeur**. |
