@@ -1,0 +1,25 @@
+[
+  {
+    "version": "0.2.0",
+    "date": "2026-12-10",
+    "notes": [
+      "Bouton « Mise à jour disponible » en bas de l'overlay quand une nouvelle version sort sur GitHub.",
+      "Cette fenêtre de nouveautés s'affiche après chaque mise à jour.",
+      "Bouton « Notes » dans la barre du haut : toutes les notes de version depuis le début."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-10",
+    "notes": [
+      "Long / short / close en une touche, stop loss posé dans le même ordre (1 action).",
+      "Compteur d'actions sur 60 s glissantes, rouge à 50.",
+      "Capital disponible, PnL en direct ($ et %), horloge calée sur le serveur Lighter.",
+      "Levier et stop loss réglables en un clic (% du capital ou écart en $).",
+      "Touches animées : elles s'allument, puis flash vert (accepté) ou rouge (refusé).",
+      "Fenêtre déplaçable, redimensionnable, fermable (bouton LH pour la rouvrir).",
+      "Fond gagnant / perdant en fondu de 2 s.",
+      "Vérification de la clé API à la connexion."
+    ]
+  }
+]

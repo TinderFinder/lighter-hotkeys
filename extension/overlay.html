@@ -7,6 +7,7 @@
   <script type="module" src="overlay.js"></script>
 </head>
 <body>
+  <button id="notesBtn" title="Notes de version : ce qui a changé à chaque mise à jour">📝 Notes · <span id="ver"></span></button>
   <section id="counter" class="ok" title="Actions sur les 60 dernières secondes (limite Lighter : 60)">
     <span id="count">0</span><span class="max">/60</span>
     <span id="clock" title="Heure (calée sur le serveur Lighter quand le flux est connecté)">--:--:--</span>
@@ -62,5 +63,30 @@
     <button id="save">Enregistrer et connecter</button>
     <p class="small hint">Utilise une clé dédiée (index 4 à 254), révocable dans Lighter. Elle reste dans ce navigateur.</p>
   </details>
+
+  <!-- shown when GitHub has a newer version -->
+  <section id="update" hidden>
+    <div id="updText"></div>
+    <div class="updBtns">
+      <button id="updGet">Télécharger</button>
+      <button id="updNotes" class="ghost">Voir les changements</button>
+    </div>
+    <ol id="updSteps" class="small" hidden>
+      <li>Décompresse le ZIP et copie son dossier <b>extension</b> par-dessus l'ancien, <b>au même endroit</b>.</li>
+      <li>Dans <b>chrome://extensions</b>, clique ↻ sur Lighter Hotkeys.</li>
+      <li>Recharge Lighter (F5). Tes réglages sont gardés.</li>
+    </ol>
+  </section>
+
+  <!-- patch notes: "what's new" after an update, or the full history -->
+  <div id="notes" hidden role="dialog" aria-modal="true" aria-labelledby="notesTitle">
+    <div class="notesBox">
+      <div class="notesHead">
+        <h2 id="notesTitle">Nouveautés</h2>
+        <button id="notesClose" aria-label="Fermer">✕</button>
+      </div>
+      <div id="notesBody"></div>
+    </div>
+  </div>
 </body>
 </html>

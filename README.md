@@ -21,7 +21,10 @@ Extension Chrome pour trader sur [Lighter](https://app.lighter.xyz) au clavier.
 4. Clique **Charger l'extension non empaquetée** et choisis le dossier **`extension`** qui est à l'intérieur du projet.
 5. Ouvre `https://app.lighter.xyz/trade/ETH` et appuie sur F5. L'overlay apparaît en haut à droite.
 
-**Mettre à jour** plus tard : remplace les fichiers par la nouvelle version, clique ↻ sur la carte de l'extension dans `chrome://extensions`, puis appuie sur F5 sur la page Lighter.
+**Mettre à jour** : quand une nouvelle version sort, un bandeau bleu « Mise à jour disponible » apparaît en bas de l'overlay.
+1. Clique **Télécharger**, décompresse le ZIP et copie son dossier `extension` par-dessus l'ancien, **au même endroit** (sinon Chrome la voit comme une autre extension et tes réglages repartent de zéro).
+2. Clique ↻ sur la carte de l'extension dans `chrome://extensions`, puis F5 sur Lighter.
+3. Une fenêtre « Nouveautés » résume ce qui a changé. Le bouton **📝 Notes** en haut de l'overlay montre l'historique de toutes les versions.
 
 ---
 
@@ -120,6 +123,8 @@ La ligne « SL à ±… $ du prix » montre où tomberait le SL à cet instant.
 ---
 
 ## Développement
+
+**Publier une version** : ajoute une entrée en haut de `extension/changelog.json`, mets le même numéro dans `extension/manifest.json` (`"version"`), puis pousse sur `main`. Les overlays déjà installés vérifient GitHub à chaque chargement de Lighter et affichent le bandeau. `npm test` vérifie que les deux numéros correspondent.
 
 ```
 npm test        # counter, sizing, PnL, signer (hors ligne)

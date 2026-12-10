@@ -1,6 +1,7 @@
 import { createCounter, RED_AT } from './counter.js';
 import { computeOrder, positionPnl } from './sizing.js';
 import { createLighter } from './lighter.js';
+import { cmpVersion, notesBetween } from './version.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
@@ -196,8 +197,57 @@ addEventListener('keydown', (e) => {
   if (a) { e.preventDefault(); act(a); }
 });
 
+// ---------- versions: patch notes and update check ----------
+const REPO_RAW = 'https://raw.githubusercontent.com/TinderFinder/lighter-hotkeys/main/extension/';
+const ZIP_URL = 'https://github.com/TinderFinder/lighter-hotkeys/archive/refs/heads/main.zip';
+const VERSION = chrome.runtime.getManifest().version;
+const localLog = await fetch('changelog.json').then((r) => r.json()).catch(() => []);
+$('ver').textContent = 'v' + VERSION;
+
+function showNotes(title, entries) {
+  $('notesTitle').textContent = title;
+  const body = $('notesBody');
+  body.replaceChildren(...entries.flatMap((e) => {
+    const h = document.createElement('h3');
+    h.append('v' + e.version + ' ');
+    const d = document.createElement('span'); d.textContent = '· ' + e.date; h.append(d);
+    const ul = document.createElement('ul');
+    for (const n of e.notes) { const li = document.createElement('li'); li.textContent = n; ul.append(li); }
+    return [h, ul];
+  }));
+  body.scrollTop = 0;
+  $('notes').hidden = false;
+}
+const closeNotes = () => { $('notes').hidden = true; };
+$('notesClose').addEventListener('click', closeNotes);
+$('notes').addEventListener('click', (e) => { if (e.target === $('notes')) closeNotes(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNotes(); });
+$('notesBtn').addEventListener('click', () => showNotes('Toutes les notes de version', localLog));
+
+// After an update: show what changed since the version this browser last ran.
+const { seenVersion, cfg: savedCfg } = await chrome.storage.local.get(['seenVersion', 'cfg']);
+const since = seenVersion || (savedCfg ? '0.1.0' : VERSION); // 0.1.0 had no seenVersion; fresh install: nothing to show
+const fresh = notesBetween(localLog, since, VERSION);
+if (fresh.length) showNotes('Nouveautés de la mise à jour', fresh);
+chrome.storage.local.set({ seenVersion: VERSION });
+
+// Newer version on GitHub? One small request per page load, to GitHub (not Lighter: not counted).
+(async () => {
+  try {
+    const remote = await fetch(REPO_RAW + 'manifest.json', { cache: 'no-store' }).then((r) => r.json());
+    if (cmpVersion(remote.version, VERSION) <= 0) return;
+    const remoteLog = await fetch(REPO_RAW + 'changelog.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => []);
+    const b = document.createElement('b'); b.textContent = 'v' + remote.version;
+    $('updText').replaceChildren('Mise à jour ', b, ` disponible (tu as v${VERSION}).`);
+    $('update').hidden = false;
+    $('notesBtn').classList.add('new');
+    $('updGet').addEventListener('click', () => { window.open(ZIP_URL, '_blank'); $('updSteps').hidden = false; });
+    $('updNotes').addEventListener('click', () => showNotes(`Ce qui change en v${remote.version}`, notesBetween(remoteLog, VERSION, remote.version)));
+  } catch { /* offline or GitHub down: no banner */ }
+})();
+
 // ---------- start ----------
-cfg = { ...DEFAULTS, ...(await chrome.storage.local.get('cfg')).cfg };
+cfg = { ...DEFAULTS, ...savedCfg };
 fillForm();
 render();
 if (myTab) chrome.tabs.sendMessage(myTab.id, { type: 'hello' }).catch(() => {});
