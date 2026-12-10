@@ -29,7 +29,7 @@ Il reste à le brancher sur ton compte : ouvre **⚙ Réglages** dans l'overlay 
 
 > ⚠️ Cette extension passe de **vrais ordres**, sans confirmation, avec par défaut 98 % de ton capital × le levier. Commence avec un petit montant. Ce n'est pas un conseil financier ; tu es seul responsable de tes trades.
 
-**Mettre à jour** : quand une nouvelle version sort, un bandeau bleu apparaît en bas de l'overlay. Clique **Télécharger**, copie le nouveau dossier `extension` **par-dessus l'ancien, au même endroit** (sinon tes réglages repartent de zéro), clique ↻ dans `chrome://extensions`, puis F5 sur Lighter.
+**Mettre à jour** : quand une nouvelle version sort, un bandeau bleu apparaît en bas de l'overlay. Clique **Télécharger** et suis les étapes affichées dans le bandeau. Pour retrouver l'ancien dossier : `chrome://extensions` → **Détails** sur Lighter Hotkeys → ligne **« Chargée depuis »**. Copie le nouveau dossier `extension` **à cet endroit-là** (sinon tes réglages repartent de zéro), clique ↻ dans `chrome://extensions`, puis F5 sur Lighter.
 
 ---
 
