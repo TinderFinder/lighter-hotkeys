@@ -1,6 +1,43 @@
-# Lighter Hotkeys
+<div align="center">
 
-Extension Chrome pour trader sur [Lighter](https://app.lighter.xyz) au clavier.
+# ⌨️ Lighter Hotkeys
+
+**Trade sur [Lighter](https://app.lighter.xyz) au clavier : une touche = long, short ou close, stop loss compris.**
+
+<br>
+
+<a href="https://github.com/TinderFinder/lighter-hotkeys/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20T%C3%89L%C3%89CHARGER%20L'EXTENSION-2b6cff?style=for-the-badge" height="56" alt="Télécharger l'extension"></a>
+
+<sub>Gratuit · Chrome, Brave, Edge · 2 minutes</sub>
+
+</div>
+
+## 🚀 Installer en 2 minutes
+
+| | |
+|---|---|
+| **1** | Clique le gros bouton bleu ci-dessus. Un fichier `lighter-hotkeys-main.zip` se télécharge. |
+| **2** | Fais clic droit sur le ZIP → **Extraire tout**. Range le dossier obtenu dans un endroit où il restera (ex. `Documents`). **Ne le supprime jamais** : Chrome lit l'extension dedans. |
+| **3** | Dans Chrome, colle `chrome://extensions` dans la barre d'adresse et appuie sur Entrée. |
+| **4** | En haut à droite, active **Mode développeur**. |
+| **5** | Clique **Charger l'extension non empaquetée**, ouvre le dossier extrait et sélectionne le sous-dossier **`extension`**. |
+| **6** | Va sur [app.lighter.xyz/trade/ETH](https://app.lighter.xyz/trade/ETH) et appuie sur **F5**. L'overlay apparaît en haut à droite. ✅ |
+
+Il reste à le brancher sur ton compte : ouvre **⚙ Réglages** dans l'overlay et suis [**Trouver ton index de compte**](#2-trouver-ton-index-de-compte) puis [**Créer ta clé API**](#3-créer-ta-clé-api) (5 minutes).
+
+> Pourquoi pas un bouton « Installer » direct ? Chrome n'autorise l'installation en un clic que depuis le Chrome Web Store. Hors Web Store, le mode développeur est obligatoire.
+
+> ⚠️ Cette extension passe de **vrais ordres**, sans confirmation, avec par défaut 98 % de ton capital × le levier. Commence avec un petit montant. Ce n'est pas un conseil financier ; tu es seul responsable de tes trades.
+
+**Mettre à jour** : quand une nouvelle version sort, un bandeau bleu apparaît en bas de l'overlay. Clique **Télécharger**, copie le nouveau dossier `extension` **par-dessus l'ancien, au même endroit** (sinon tes réglages repartent de zéro), clique ↻ dans `chrome://extensions`, puis F5 sur Lighter.
+
+---
+
+<br>
+
+# 📖 Documentation
+
+## 1. Ce que fait l'extension
 
 - **Une touche = un trade** : long, short ou close, au marché. Le stop loss part **dans le même ordre** que l'entrée.
 - **Compteur d'actions** sur 60 secondes glissantes. Il devient rouge à 50. Lighter limite les comptes Standard à 60 requêtes par minute.
@@ -8,23 +45,7 @@ Extension Chrome pour trader sur [Lighter](https://app.lighter.xyz) au clavier.
 - Levier et stop loss réglables en un clic.
 - Fenêtre déplaçable, redimensionnable, et qu'on peut fermer.
 - Fond qui change selon que le trade gagne ou perd.
-
-> ⚠️ **À lire avant tout.** Cette extension passe de **vrais ordres** sur ton compte, avec l'argent qu'il contient. Une touche suffit, sans confirmation. Par défaut, la taille vaut 98 % du capital disponible × le levier. Commence avec un petit montant sur le compte. Ce n'est pas un conseil financier. Tu es seul responsable de tes trades.
-
----
-
-## 1. Installer l'extension
-
-1. Télécharge le projet. En haut de cette page GitHub, clique **Code → Download ZIP**, puis décompresse le ZIP dans un dossier que tu garderas (ne le supprime pas après).
-2. Dans Chrome, ouvre `chrome://extensions`.
-3. Active le **Mode développeur** (interrupteur en haut à droite).
-4. Clique **Charger l'extension non empaquetée** et choisis le dossier **`extension`** qui est à l'intérieur du projet.
-5. Ouvre `https://app.lighter.xyz/trade/ETH` et appuie sur F5. L'overlay apparaît en haut à droite.
-
-**Mettre à jour** : quand une nouvelle version sort, un bandeau bleu « Mise à jour disponible » apparaît en bas de l'overlay.
-1. Clique **Télécharger**, décompresse le ZIP et copie son dossier `extension` par-dessus l'ancien, **au même endroit** (sinon Chrome la voit comme une autre extension et tes réglages repartent de zéro).
-2. Clique ↻ sur la carte de l'extension dans `chrome://extensions`, puis F5 sur Lighter.
-3. Une fenêtre « Nouveautés » résume ce qui a changé. Le bouton **📝 Notes** en haut de l'overlay montre l'historique de toutes les versions.
+- Bandeau de mise à jour, fenêtre « Nouveautés » après chaque mise à jour, et bouton **📝 Notes** pour l'historique des versions.
 
 ---
 
