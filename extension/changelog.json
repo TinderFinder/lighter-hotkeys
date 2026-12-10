@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.2.2",
+    "date": "2026-12-10",
+    "notes": [
+      "Croix ✕ sur le bandeau de mise à jour pour le masquer. Il revient seulement quand une version encore plus récente sort."
+    ]
+  },
+  {
     "version": "0.2.1",
     "date": "2026-12-10",
     "notes": [

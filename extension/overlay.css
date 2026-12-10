@@ -88,6 +88,9 @@ button { width: 100%; margin-top: .45rem; padding: .45rem; background: #2b6cff; 
 #update { position: sticky; bottom: 0; margin: .6rem -.92rem -.77rem; padding: .6rem .92rem .7rem; background: #12285c;
   border-top: 1px solid #2b6cff; font-size: .92rem; max-height: 75vh; overflow-y: auto; }
 #update b { color: #fff; }
+#updClose { float: right; width: 1.6rem; height: 1.6rem; margin: -.2rem -.3rem 0 .3rem; padding: 0; background: none; border: 0;
+  color: #cfe0ff; font-size: 1rem; border-radius: .35rem; }
+#updClose:hover { background: #ff4d4f; color: #fff; }
 .updBtns { display: flex; gap: .4rem; }
 .updBtns button { flex: 1; }
 .updBtns button[hidden] { display: none; }

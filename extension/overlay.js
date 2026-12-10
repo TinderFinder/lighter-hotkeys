@@ -236,6 +236,13 @@ chrome.storage.local.set({ seenVersion: VERSION });
   try {
     const remote = await fetch(REPO_RAW + 'manifest.json', { cache: 'no-store' }).then((r) => r.json());
     if (cmpVersion(remote.version, VERSION) <= 0) return;
+    // ✕ hides the banner for this version only; a newer one shows it again.
+    if ((await chrome.storage.local.get('dismissedVersion')).dismissedVersion === remote.version) return;
+    $('updClose').addEventListener('click', () => {
+      $('update').hidden = true;
+      $('notesBtn').classList.remove('new');
+      chrome.storage.local.set({ dismissedVersion: remote.version });
+    });
     const remoteLog = await fetch(REPO_RAW + 'changelog.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => []);
     const b = document.createElement('b'); b.textContent = 'v' + remote.version;
     $('updText').replaceChildren('Mise à jour ', b, ` disponible (tu as v${VERSION}).`);
