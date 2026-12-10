@@ -1,0 +1,137 @@
+# Lighter Hotkeys
+
+Extension Chrome pour trader sur [Lighter](https://app.lighter.xyz) au clavier.
+
+- **Une touche = un trade** : long, short ou close, au marché. Le stop loss part **dans le même ordre** que l'entrée.
+- **Compteur d'actions** sur 60 secondes glissantes. Il devient rouge à 50. Lighter limite les comptes Standard à 60 requêtes par minute.
+- Capital disponible, PnL de la position en direct ($ et %), horloge à la seconde calée sur le serveur Lighter.
+- Levier et stop loss réglables en un clic.
+- Fenêtre déplaçable, redimensionnable, et qu'on peut fermer.
+- Fond qui change selon que le trade gagne ou perd.
+
+> ⚠️ **À lire avant tout.** Cette extension passe de **vrais ordres** sur ton compte, avec l'argent qu'il contient. Une touche suffit, sans confirmation. Par défaut, la taille vaut 98 % du capital disponible × le levier. Commence avec un petit montant sur le compte. Ce n'est pas un conseil financier. Tu es seul responsable de tes trades.
+
+---
+
+## 1. Installer l'extension
+
+1. Télécharge le projet. En haut de cette page GitHub, clique **Code → Download ZIP**, puis décompresse le ZIP dans un dossier que tu garderas (ne le supprime pas après).
+2. Dans Chrome, ouvre `chrome://extensions`.
+3. Active le **Mode développeur** (interrupteur en haut à droite).
+4. Clique **Charger l'extension non empaquetée** et choisis le dossier **`extension`** qui est à l'intérieur du projet.
+5. Ouvre `https://app.lighter.xyz/trade/ETH` et appuie sur F5. L'overlay apparaît en haut à droite.
+
+**Mettre à jour** plus tard : remplace les fichiers par la nouvelle version, clique ↻ sur la carte de l'extension dans `chrome://extensions`, puis appuie sur F5 sur la page Lighter.
+
+---
+
+## 2. Trouver ton index de compte
+
+Lighter identifie ton compte par un numéro, l'**index du compte**.
+
+1. Copie l'adresse de ton wallet, celle qui commence par `0x`.
+   - Sur `app.lighter.xyz`, elle s'affiche en haut à droite une fois connecté.
+   - Dans **Phantom**, clique sur le nom du compte et prends l'adresse **Ethereum**, qui commence par `0x`. Pas l'adresse Solana.
+2. Ouvre cette adresse dans Chrome, en remplaçant `TON_ADRESSE` par la tienne :
+   ```
+   https://mainnet.zklighter.elliot.ai/api/v1/accountsByL1Address?l1_address=TON_ADRESSE
+   ```
+3. Dans la réponse, repère `"index":` suivi d'un nombre, par exemple `"index":123456`. Ce nombre est ton **index du compte**.
+   - Si tu vois plusieurs comptes (des sous-comptes), prends celui qui a `"account_type":0`.
+
+---
+
+## 3. Créer ta clé API
+
+L'extension signe les ordres avec une **clé API**, pas avec ton wallet. Cette clé agit sur ton compte Lighter : protège-la comme un mot de passe.
+
+1. Sur `app.lighter.xyz`, va dans les paramètres de ton compte, section **API Keys**.
+2. Crée une nouvelle clé :
+   - coche **ECDSA** ;
+   - choisis un **index entre 4 et 254**, par exemple 4 ou 5. Les index 0 à 3 sont réservés à Lighter.
+3. Ton wallet te demande de signer : accepte.
+4. Lighter affiche la **clé privée** de la clé API. **Copie-la tout de suite.**
+   - Une clé ECDSA fait **64 caractères** (chiffres et lettres a-f), avec ou sans `0x` devant.
+   - Si tu as copié 42 caractères commençant par `0x`, c'est l'adresse publique de la clé, pas la clé privée.
+
+🔒 **Ne partage jamais cette clé privée**, ni sur Discord, ni dans un chat, ni dans une capture d'écran. Si elle fuit, supprime la clé dans Lighter, section API Keys, et crée-en une nouvelle.
+
+---
+
+## 4. Régler l'overlay
+
+Dans l'overlay, ouvre **⚙ Réglages** :
+
+| Champ | Quoi mettre |
+|---|---|
+| Réseau | `mainnet` (le testnet est un compte séparé) |
+| Index du compte | le nombre trouvé à l'étape 2 |
+| Index clé API | l'index choisi à l'étape 3 (ex. `4`) |
+| Clé privée API | colle la clé privée de l'étape 3 |
+| Touches long / short / close | par défaut `L`, `S`, `C` |
+
+Clique **Enregistrer et connecter**. Si tout est bon :
+- « **Prêt.** » s'affiche en bas ;
+- le prix bouge ;
+- « Dispo » montre ton capital ;
+- la ligne réseau indique « mainnet · connecté ».
+
+La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`). Elle n'est envoyée nulle part : l'extension s'en sert seulement pour signer les ordres sur ton PC.
+
+### Messages d'erreur fréquents
+
+| Message | Solution |
+|---|---|
+| « la clé privée ne correspond pas à la clé n°X » | Mauvaise clé collée, ou mauvais index. Recrée une clé et colle la clé privée tout de suite. |
+| « aucune clé API à l'index X » | L'index ne correspond à aucune clé de ton compte. Vérifie l'index dans Lighter. |
+| `code 21120 invalid signature` | Même cause : la clé ou l'index est faux. |
+| « Prix pas à jour : ordre non envoyé » | Le prix reçu a plus de 1 s. Attends que la connexion revienne. |
+| « limite Lighter atteinte » | Plus de 60 requêtes en une minute. Attends que le compteur redescende. |
+
+---
+
+## 5. Utilisation
+
+- **L** : long au marché, avec le stop loss posé dans le même ordre (1 action).
+- **S** : short au marché, avec le stop loss (1 action).
+- **C** : ferme toute la position au marché (1 action). Lighter annule le stop loss automatiquement.
+- Les touches ne réagissent pas pendant que tu écris dans un champ texte.
+- Elles sont refusées si une position est déjà ouverte sur le marché (pour éviter de doubler par erreur), si le prix n'est pas à jour, ou si le capital est trop faible.
+
+**Taille** = capital disponible × levier × 0,98 / prix. Les 2 % restants servent de marge pour les frais et l'écart de prix.
+
+**Levier** : boutons − / +. Le nouveau levier est envoyé à Lighter 1,5 s après ton dernier clic, ce qui coûte 1 action. Le levier est propre à chaque marché chez Lighter : renvoie-le si tu changes de marché.
+
+**Stop loss**, deux modes (bouton à droite de la valeur) :
+- `% cap` : tu perds X % de ton capital si le SL est touché. À levier 50, 1 % du capital correspond à un mouvement de prix de 0,02 %, ce qui est très serré.
+- `$` : le SL est placé à N dollars du prix d'entrée.
+
+La ligne « SL à ±… $ du prix » montre où tomberait le SL à cet instant.
+
+**Compteur** : il compte tes ordres, les requêtes de l'extension, et ce que tu fais à la main dans Lighter (déplacer un SL, annuler…). Il devient rouge à 50 et ne bloque rien. Il ne compte pas les lectures que fait l'interface Lighter elle-même.
+
+**Fenêtre** :
+- déplace-la par la barre du haut ;
+- agrandis-la par le coin bleu en bas à droite ;
+- ferme-la avec ✕, et rouvre-la avec le bouton **LH** au bord droit de l'écran. Quand elle est fermée, les touches restent actives.
+
+**Fond** : l'image `extension/img/win.jpg` apparaît en fondu quand le trade gagne, et `extension/img/lose.jpg` quand il perd. Remplace ces fichiers par tes propres images si tu veux, en gardant les mêmes noms.
+
+---
+
+## Développement
+
+```
+npm test        # counter, sizing, PnL, signer (hors ligne)
+```
+
+Le signer `extension/signer/lighter-signer.wasm` est compilé depuis [elliottech/lighter-go](https://github.com/elliottech/lighter-go) (commit `b1223ce`, Go 1.27.5), avec le patch `signer-patch/signer-getapikeypublic.patch` appliqué :
+
+```
+git apply signer-getapikeypublic.patch
+GOOS=js GOARCH=wasm go build -trimpath -o lighter-signer.wasm ./wasm/
+```
+
+`wasm_exec.js` doit venir de la même version de Go. Le patch ajoute `GetApiKeyPublic`, qui sert à vérifier à la connexion que la clé collée est bien celle enregistrée chez Lighter.
+
+Design et plan : `docs/superpowers/`.

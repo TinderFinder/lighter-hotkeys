@@ -1,0 +1,28 @@
+diff --git a/wasm/main.go b/wasm/main.go
+index d62abc9..a583146 100644
+--- a/wasm/main.go
++++ b/wasm/main.go
+@@ -257,6 +257,23 @@ func main() {
+ 		})
+ 	}))
+ 
++	// Lighter Hotkeys patch: the key's public id in the format GET /api/v1/apikeys returns
++	// (ECDSA: keccak address, Schnorr: hex pubkey), to check the key without a network call from Go.
++	js.Global().Set("GetApiKeyPublic", js.FuncOf(func(this js.Value, args []js.Value) interface{} {
++		return recoverPanic(func() js.Value {
++			c, err := getClient(args)
++			if err != nil {
++				return wrapErr(err)
++			}
++			pub := hex.EncodeToString(c.GetKeyManager().PubKeyBytes())
++			if k, ok := c.GetKeyManager().(*signer.ECDSAKeyManager); ok {
++				a := k.Address()
++				pub = hex.EncodeToString(a[:])
++			}
++			return js.ValueOf(map[string]interface{}{"publicKey": pub})
++		})
++	}))
++
+ 	js.Global().Set("CreateAuthToken", js.FuncOf(func(this js.Value, args []js.Value) interface{} {
+ 		return recoverPanic(func() js.Value {
+ 			if len(args) < 3 {

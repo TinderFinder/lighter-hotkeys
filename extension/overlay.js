@@ -1,0 +1,204 @@
+import { createCounter, RED_AT } from './counter.js';
+import { computeOrder, positionPnl } from './sizing.js';
+import { createLighter } from './lighter.js';
+
+const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
+const $ = (id) => document.getElementById(id);
+const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, slMode: 'capitalPct', slValue: 1, keys: { long: 'l', short: 's', close: 'c' } };
+
+let cfg = { ...DEFAULTS };
+let lighter = null, market = null, symbol = '';
+let tick = null, available = 0, positions = {};
+let busy = false;
+let clockOffset = 0; // ms between Lighter server clock and this PC
+const myTab = await chrome.tabs?.getCurrent?.().catch(() => null);
+
+// ---------- counter (shared by all Lighter tabs through storage) ----------
+const counter = createCounter();
+counter.set((await chrome.storage.local.get('stamps')).stamps || []);
+chrome.storage.onChanged.addListener((c) => { if (c.stamps) counter.set(c.stamps.newValue || []); });
+function countAction(n = 1) {
+  counter.add(n);
+  chrome.storage.local.set({ stamps: counter.list() });
+  render();
+}
+
+// ---------- UI ----------
+function say(text, kind = '') { $('msg').textContent = text; $('msg').className = 'small ' + kind; }
+
+function render() {
+  const n = counter.count();
+  const red = n >= RED_AT;
+  $('count').textContent = n;
+  $('fill').style.width = Math.min(100, (n / 60) * 100) + '%';
+  $('counter').className = red ? 'red' : 'ok';
+  document.body.classList.toggle('red', red);
+
+  const d = new Date(Date.now() + clockOffset);
+  const p2 = (x) => String(x).padStart(2, '0');
+  $('clock').innerHTML = `${p2(d.getHours())}:${p2(d.getMinutes())}:<span class="s">${p2(d.getSeconds())}</span>`;
+
+  $('market').textContent = symbol || '—';
+  const age = tick ? Date.now() - tick.at : Infinity;
+  $('price').textContent = tick ? `${tick.bid} / ${tick.ask}` : 'prix —';
+  $('price').classList.toggle('stale', age > MAX_PRICE_AGE_MS);
+  // where the SL would land right now, in $ from the entry price
+  const mid = tick ? (tick.bid + tick.ask) / 2 : 0;
+  const gap = cfg.slMode === 'usd' ? cfg.slValue : (mid * cfg.slValue) / 100 / cfg.leverage;
+  $('trade').textContent = mid && gap > 0 ? `SL à ±${gap.toFixed(2)} $ du prix` : 'SL —';
+  for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = cfg.keys[a].toUpperCase();
+
+  $('avail').textContent = lighter ? available.toFixed(2) + ' $' : '—';
+  const pos = market && positions[market.marketId];
+  const pnl = pos && tick && positionPnl({ sign: pos.sign, size: Math.abs(+pos.position), entry: +pos.avg_entry_price, bid: tick.bid, ask: tick.ask, leverage: cfg.leverage });
+  const sg = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
+  $('pnl').textContent = pnl ? `${pos.sign > 0 ? 'L' : 'S'} ${sg(pnl.usd)} $ (${sg(pnl.pct)} %)` : 'pas de position';
+  $('pnl').className = 'small' + (pnl ? (pnl.usd >= 0 ? ' up' : ' down') : '');
+  // background image: winning / losing trade, plain dark without a position
+  document.body.classList.toggle('win', !!pnl && pnl.usd > 0);
+  document.body.classList.toggle('lose', !!pnl && pnl.usd < 0);
+}
+setInterval(render, 100); // 100 ms so the seconds flip on time
+
+function fillForm() {
+  for (const k of ['network', 'accountIndex', 'apiKeyIndex', 'privateKey']) $(k).value = cfg[k];
+  $('keyLong').value = cfg.keys.long; $('keyShort').value = cfg.keys.short; $('keyClose').value = cfg.keys.close;
+  fillQuick();
+}
+
+// ---------- quick trade settings (leverage, SL) ----------
+function fillQuick() {
+  $('leverage').value = cfg.leverage;
+  $('slValue').value = cfg.slValue;
+  $('slMode').textContent = cfg.slMode === 'usd' ? '$' : '% cap';
+  $('slMode').title = cfg.slMode === 'usd' ? 'Écart en $ du prix (clic : % du capital)' : '% du capital perdu si touché (clic : écart en $)';
+}
+const saveCfg = () => chrome.storage.local.set({ cfg });
+
+// Leverage goes to Lighter (1 action) only 1.5 s after the last change, so clicking +/− several times costs 1 action.
+let levTimer = null;
+function setLeverage(v) {
+  v = Math.max(1, Math.min(100, Math.round(v) || 1));
+  cfg.leverage = v; fillQuick(); saveCfg();
+  clearTimeout(levTimer);
+  levTimer = setTimeout(async () => {
+    if (!lighter || !market) return;
+    try { await lighter.updateLeverage(v); say(`Levier ${v} envoyé à Lighter (1 action).`, 'okmsg'); }
+    catch (e) { say('Levier refusé : ' + e.message, 'err'); }
+  }, 1500);
+}
+$('levDown').addEventListener('click', () => setLeverage(cfg.leverage - 1));
+$('levUp').addEventListener('click', () => setLeverage(cfg.leverage + 1));
+$('leverage').addEventListener('change', (e) => setLeverage(Number(e.target.value)));
+$('slValue').addEventListener('change', (e) => { const v = Number(e.target.value); if (v > 0) { cfg.slValue = v; saveCfg(); } fillQuick(); });
+$('slMode').addEventListener('click', () => { cfg.slMode = cfg.slMode === 'usd' ? 'capitalPct' : 'usd'; saveCfg(); fillQuick(); });
+// Enter in a quick field validates and gives the focus back so hotkeys work again
+for (const id of ['leverage', 'slValue']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+
+// ---------- connection ----------
+async function connect() {
+  lighter?.stop();
+  tick = null; positions = {}; available = 0;
+  if (cfg.accountIndex === '' || !cfg.privateKey) { say('Renseigne compte, index et clé dans ⚙.'); return; }
+  $('net').textContent = cfg.network;
+  lighter = createLighter({
+    network: cfg.network,
+    privateKey: cfg.privateKey,
+    apiKeyIndex: Number(cfg.apiKeyIndex),
+    accountIndex: Number(cfg.accountIndex),
+    onRequest: countAction,
+    onTick: (t) => {
+      if (t?.serverAt) clockOffset = t.serverAt - t.at; // server clock, free: comes with each price update
+      if (!t || t.marketId === market?.marketId) tick = t;
+    },
+    onStats: (s) => { available = s.available; },
+    onAccount: (p) => { positions = { ...positions, ...p }; },
+    onStatus: (s) => { $('net').textContent = `${cfg.network} · ${s}`; },
+  });
+  try {
+    say('Connexion…');
+    await lighter.init();
+    market = symbol ? lighter.setMarket(symbol) : null;
+    say('Prêt.', 'okmsg');
+  } catch (e) { say('Erreur : ' + e.message, 'err'); }
+}
+
+$('save').addEventListener('click', async () => {
+  cfg = {
+    ...cfg, // leverage / SL come from the quick controls
+    network: $('network').value,
+    accountIndex: $('accountIndex').value.trim(),
+    apiKeyIndex: Number($('apiKeyIndex').value),
+    privateKey: $('privateKey').value.trim(),
+    keys: { long: $('keyLong').value.toLowerCase(), short: $('keyShort').value.toLowerCase(), close: $('keyClose').value.toLowerCase() },
+  };
+  if (!(cfg.apiKeyIndex >= 4 && cfg.apiKeyIndex <= 254)) return say('Index clé API : 4 à 254.', 'err');
+  if (new Set(Object.values(cfg.keys)).size !== 3 || Object.values(cfg.keys).some((k) => !k)) return say('Trois touches différentes requises.', 'err');
+  await chrome.storage.local.set({ cfg, keys: cfg.keys });
+  $('settings').open = false;
+  await connect();
+});
+
+// ---------- actions ----------
+function light(action, state) {
+  const cap = $('cap-' + action);
+  cap.classList.remove('press', 'pending', 'done', 'fail');
+  void cap.offsetWidth; // restart the animation on repeated presses
+  if (state) cap.classList.add(state);
+}
+
+async function act(action) {
+  if (busy) { light(action, 'fail'); return; }
+  light(action, 'pending');
+  await run(action);
+  light(action, $('msg').classList.contains('err') ? 'fail' : 'done');
+}
+
+async function run(action) {
+  if (!lighter || !market) return say(symbol ? 'Pas connecté.' : 'Ouvre une page /trade/…', 'err');
+  if (!tick || Date.now() - tick.at > MAX_PRICE_AGE_MS) return say('Prix pas à jour : ordre non envoyé.', 'err');
+  const pos = positions[market.marketId];
+  const size = pos ? Number(pos.position) : 0;
+  busy = true;
+  try {
+    if (action === 'close') {
+      if (!size) return say('Aucune position à fermer.', 'err');
+      const isAsk = pos.sign > 0 ? 1 : 0;
+      const scale = 10 ** market.priceDecimals;
+      const worstPrice = isAsk ? Math.floor(tick.bid * 0.99 * scale) : Math.ceil(tick.ask * 1.01 * scale);
+      await lighter.closePosition({ isAsk, baseAmount: Math.round(size * 10 ** market.sizeDecimals), worstPrice });
+      say('Close envoyé.', 'okmsg');
+    } else {
+      if (size) return say('Position déjà ouverte : ferme-la d\'abord.', 'err');
+      const o = computeOrder({ side: action, bid: tick.bid, ask: tick.ask, balance: available, leverage: cfg.leverage, slMode: cfg.slMode, slValue: cfg.slValue, sizeDecimals: market.sizeDecimals, priceDecimals: market.priceDecimals, minBase: market.minBase });
+      if (!o.ok) return say('Refusé : ' + o.reason, 'err');
+      await lighter.openWithSl({ isAsk: action === 'short' ? 1 : 0, ...o });
+      const p = 10 ** market.priceDecimals;
+      say(`${action.toUpperCase()} ${o.baseAmount / 10 ** market.sizeDecimals} @~${o.price / p} · SL ${o.slTrigger / p}`, 'okmsg');
+    }
+  } catch (e) {
+    say('Erreur : ' + e.message, 'err');
+  } finally { busy = false; }
+}
+
+// ---------- messages from content.js (only from this tab) ----------
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.to !== 'lh-overlay' || (myTab && sender.tab?.id !== myTab.id)) return;
+  if (msg.type === 'key') act(msg.action);
+  else if (msg.type === 'uiTx') countAction(msg.n);
+  else if (msg.type === 'market') { symbol = msg.symbol; if (lighter) { tick = null; market = symbol ? lighter.setMarket(symbol) : null; } }
+});
+
+// hotkeys also work when focus is inside the overlay (but not while typing in a field)
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
+  const a = Object.keys(cfg.keys).find((k) => cfg.keys[k] === e.key.toLowerCase());
+  if (a) { e.preventDefault(); act(a); }
+});
+
+// ---------- start ----------
+cfg = { ...DEFAULTS, ...(await chrome.storage.local.get('cfg')).cfg };
+fillForm();
+render();
+if (myTab) chrome.tabs.sendMessage(myTab.id, { type: 'hello' }).catch(() => {});
+connect();

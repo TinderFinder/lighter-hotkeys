@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { computeOrder, positionPnl } from '../extension/sizing.js';
+
+test('PnL long uses bid, % on margin', () => {
+  const p = positionPnl({ sign: 1, size: 2, entry: 2000, bid: 2010, ask: 2011, leverage: 50 });
+  assert.equal(p.usd, 20);                 // 2 * (2010 - 2000)
+  assert.equal(p.pct, 25);                 // 20 / (2*2000/50 = 80) = 25 %
+});
+
+test('PnL short uses ask, negative when price rises', () => {
+  const p = positionPnl({ sign: -1, size: 1, entry: 2000, bid: 2004, ask: 2005, leverage: 10 });
+  assert.equal(p.usd, -5);
+  assert.equal(p.pct, -2.5);
+});
+
+test('PnL null without position', () => {
+  assert.equal(positionPnl({ sign: 1, size: 0, entry: 2000, bid: 1, ask: 1, leverage: 50 }), null);
+});
+
+const base = { bid: 2000, ask: 2000, balance: 1000, leverage: 50, sizeDecimals: 4, priceDecimals: 2, minBase: 0.001 };
+
+test('long, SL 1% of capital', () => {
+  const o = computeOrder({ ...base, side: 'long', slMode: 'capitalPct', slValue: 1 });
+  assert.equal(o.ok, true);
+  assert.equal(o.baseAmount, 245000);      // 24.5 ETH = 1000*50*0.98/2000
+  assert.equal(o.slTrigger, 199960);       // 2000 - 2000*1%/50 = 1999.6
+  assert.equal(o.entryLimit, 202000);      // ask * 1.01
+  assert.equal(o.slPrice, 197960);         // 1999.6 * 0.99 = 1979.604 -> floor
+});
+
+test('short, SL 5 $ away', () => {
+  const o = computeOrder({ ...base, side: 'short', slMode: 'usd', slValue: 5 });
+  assert.equal(o.slTrigger, 200500);
+  assert.equal(o.entryLimit, 198000);      // bid * 0.99
+});
+
+test('uses ask for long and bid for short', () => {
+  const l = computeOrder({ ...base, bid: 1999, ask: 2001, side: 'long', slMode: 'usd', slValue: 1 });
+  const s = computeOrder({ ...base, bid: 1999, ask: 2001, side: 'short', slMode: 'usd', slValue: 1 });
+  assert.equal(l.slTrigger, 200000);
+  assert.equal(s.slTrigger, 200000);
+});
+
+test('refuses zero balance, bad leverage, tiny size, negative SL', () => {
+  assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 5, balance: 0 }).ok, false);
+  assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 5, leverage: 0 }).ok, false);
+  assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 5, balance: 0.00001 }).ok, false);
+  assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 5000 }).ok, false);
+  assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 0 }).ok, false);
+});

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="overlay.css">
+  <script src="signer/wasm_exec.js"></script>
+  <script type="module" src="overlay.js"></script>
+</head>
+<body>
+  <section id="counter" class="ok" title="Actions sur les 60 dernières secondes (limite Lighter : 60)">
+    <span id="count">0</span><span class="max">/60</span>
+    <span id="clock" title="Heure (calée sur le serveur Lighter quand le flux est connecté)">--:--:--</span>
+    <div class="bar"><div id="fill"></div></div>
+  </section>
+
+  <section class="row">
+    <span id="market">—</span>
+    <span id="price">prix —</span>
+  </section>
+  <section class="row small">
+    <span id="trade">lev 50 · SL —</span>
+    <span id="net">—</span>
+  </section>
+  <section id="keycaps" aria-label="Touches">
+    <div class="cap long" id="cap-long"><kbd>L</kbd><span>LONG</span></div>
+    <div class="cap short" id="cap-short"><kbd>S</kbd><span>SHORT</span></div>
+    <div class="cap close" id="cap-close"><kbd>C</kbd><span>CLOSE</span></div>
+  </section>
+  <section class="row" id="acct">
+    <span class="small">Dispo <b id="avail">—</b></span>
+    <span id="pnl" class="small">pas de position</span>
+  </section>
+
+  <section id="quick" aria-label="Paramètres du trade">
+    <div class="q">
+      <span class="ql">Levier</span>
+      <div class="stepper">
+        <button id="levDown" aria-label="Baisser le levier">−</button>
+        <input id="leverage" type="number" min="1" max="100" step="1" aria-label="Levier">
+        <button id="levUp" aria-label="Monter le levier">+</button>
+      </div>
+    </div>
+    <div class="q">
+      <span class="ql">Stop loss</span>
+      <div class="stepper">
+        <input id="slValue" type="number" min="0" step="0.1" aria-label="Valeur du SL">
+        <button id="slMode" class="mode" aria-label="Changer l'unité du SL">% cap</button>
+      </div>
+    </div>
+  </section>
+  <p id="msg" class="small" role="status">Ouvre ⚙ pour configurer.</p>
+
+  <details id="settings">
+    <summary>⚙ Réglages</summary>
+    <label>Réseau <select id="network"><option value="testnet">testnet</option><option value="mainnet">mainnet</option></select></label>
+    <label>Index du compte <input id="accountIndex" type="number" min="0"></label>
+    <label>Index clé API (4-254) <input id="apiKeyIndex" type="number" min="4" max="254"></label>
+    <label>Clé privée API <input id="privateKey" type="password" autocomplete="off"></label>
+    <label>Touche long <input id="keyLong" maxlength="1"></label>
+    <label>Touche short <input id="keyShort" maxlength="1"></label>
+    <label>Touche close <input id="keyClose" maxlength="1"></label>
+    <button id="save">Enregistrer et connecter</button>
+    <p class="small hint">Utilise une clé dédiée (index 4 à 254), révocable dans Lighter. Elle reste dans ce navigateur.</p>
+  </details>
+</body>
+</html>

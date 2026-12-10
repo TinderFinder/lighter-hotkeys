@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Lighter Hotkeys",
+  "version": "0.1.0",
+  "description": "Long / short / close en une touche avec SL groupé, et compteur d'actions sur 60 s.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://mainnet.zklighter.elliot.ai/*",
+    "https://api.testnet.lighter.xyz/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://*.lighter.xyz/*"],
+      "js": ["page-hook.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://*.lighter.xyz/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["overlay.html"], "matches": ["https://*.lighter.xyz/*"] }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
