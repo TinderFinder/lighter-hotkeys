@@ -241,7 +241,14 @@ chrome.storage.local.set({ seenVersion: VERSION });
     $('updText').replaceChildren('Mise à jour ', b, ` disponible (tu as v${VERSION}).`);
     $('update').hidden = false;
     $('notesBtn').classList.add('new');
-    $('updGet').addEventListener('click', () => { window.open(ZIP_URL, '_blank'); $('updSteps').hidden = false; });
+    // Download once: after the click the button goes away (also after a reload) and only the steps stay.
+    const downloaded = () => { $('updGet').hidden = true; $('updSteps').hidden = false; };
+    if ((await chrome.storage.local.get('downloadedVersion')).downloadedVersion === remote.version) downloaded();
+    $('updGet').addEventListener('click', () => {
+      window.open(ZIP_URL, '_blank');
+      chrome.storage.local.set({ downloadedVersion: remote.version });
+      downloaded();
+    });
     $('updNotes').addEventListener('click', () => showNotes(`Ce qui change en v${remote.version}`, notesBetween(remoteLog, VERSION, remote.version)));
   } catch { /* offline or GitHub down: no banner */ }
 })();

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.1",
+    "date": "2026-12-10",
+    "notes": [
+      "Le bandeau de mise à jour explique comment retrouver le dossier de l'extension (chrome://extensions → Détails → « Chargée depuis »).",
+      "Le bouton Télécharger disparaît après un clic, pour ne pas télécharger plusieurs fois.",
+      "Le bandeau disparaît tout seul une fois la nouvelle version installée."
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-10",
     "notes": [
