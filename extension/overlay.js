@@ -133,12 +133,13 @@ function renderHistory() {
     const row = document.createElement('div');
     row.className = 'histRow';
     const cell = (text, cls = '') => { const c = document.createElement('span'); c.textContent = text; if (cls) c.className = cls; row.append(c); };
-    const pct = t.pnl !== null && t.margin ? ` (${(t.pnl / t.margin * 100).toFixed(1)} %)` : '';
-    row.title = `${t.symbol} ${t.side} ${t.size} @ ${t.entry} · fermé le ${new Date(t.closedAt).toLocaleString('fr-FR')}${pct}`;
+    row.title = `${t.symbol} ${t.side} ${t.size} @ ${t.entry} · fermé le ${new Date(t.closedAt).toLocaleString('fr-FR')}`;
     cell(t.side === 'long' ? 'L' : 'S', t.side);
     cell(t.margin !== null ? t.margin.toFixed(2) + ' $' : '—');
     cell(t.leverage ? t.leverage + 'x' : '—');
     cell(formatDuration(t.closedAt - t.openedAt));
+    const perf = t.pnl !== null && t.margin ? (t.pnl / t.margin) * 100 : null;
+    cell(perf === null ? '—' : (perf >= 0 ? '+' : '−') + Math.abs(perf).toFixed(Math.abs(perf) >= 100 ? 0 : 1) + '%', perf > 0 ? 'up' : perf < 0 ? 'down' : '');
     cell(t.pnl !== null ? money(t.pnl) : '—', t.pnl > 0 ? 'up' : t.pnl < 0 ? 'down' : '');
     return row;
   });

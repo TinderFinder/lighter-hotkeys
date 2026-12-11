@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-11",
+    "notes": [
+      "Tableau des 10 derniers trades : nouvelle colonne % (performance du trade sur la mise) entre la durée et le PnL."
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-11",
     "notes": [
