@@ -18,19 +18,25 @@ export function positionPnl({ sign, size, entry, bid, ask, leverage }) {
   return { usd, pct: (usd / margin) * 100 };
 }
 
-export function computeOrder({ side, bid, ask, balance, leverage, slMode, slValue, sizeDecimals, priceDecimals, minBase }) {
+// sizePct: share of the available capital put in each trade (1-100).
+// SL in capitalPct mode = % of the whole capital lost if hit, whatever the share put in.
+export const slGap = ({ ref, leverage, slMode, slValue, sizePct = 100 }) =>
+  slMode === 'capitalPct' ? (ref * slValue) / 100 / leverage / (sizePct / 100) : slValue;
+
+export function computeOrder({ side, bid, ask, balance, leverage, slMode, slValue, sizeDecimals, priceDecimals, minBase, sizePct = 100 }) {
   const long = side === 'long';
   const ref = long ? ask : bid;
   if (!(ref > 0)) return { ok: false, reason: 'pas de prix' };
   if (!(leverage > 0)) return { ok: false, reason: 'levier invalide' };
   if (!(balance > 0)) return { ok: false, reason: 'capital disponible nul' };
   if (!(slValue > 0)) return { ok: false, reason: 'SL invalide' };
+  if (!(sizePct > 0 && sizePct <= 100)) return { ok: false, reason: '% misé invalide' };
 
-  const size = (balance * leverage * SIZE_BUFFER) / ref;
+  const size = (balance * (sizePct / 100) * leverage * SIZE_BUFFER) / ref;
   const baseAmount = down(size, sizeDecimals);
   if (baseAmount <= 0 || size < minBase) return { ok: false, reason: 'taille sous le minimum du marché' };
 
-  const gap = slMode === 'capitalPct' ? (ref * slValue) / 100 / leverage : slValue;
+  const gap = slGap({ ref, leverage, slMode, slValue, sizePct });
   const sl = long ? ref - gap : ref + gap;
   if (!(sl > 0)) return { ok: false, reason: 'SL au-delà de zéro' };
 

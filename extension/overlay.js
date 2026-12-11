@@ -1,5 +1,5 @@
 import { createCounter, RED_AT } from './counter.js';
-import { computeOrder, positionPnl } from './sizing.js';
+import { computeOrder, positionPnl, slGap } from './sizing.js';
 import { createLighter } from './lighter.js';
 import { cmpVersion, notesBetween } from './version.js';
 import { onPositions, settle, addTrades, formatDuration } from './trades.js';
@@ -7,7 +7,7 @@ import { flowAmount, addFlow, sessionSummary } from './journal-core.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
-const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, slMode: 'capitalPct', slValue: 1, keys: { long: 'l', short: 's', close: 'c' } };
+const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, sizePct: 100, slMode: 'capitalPct', slValue: 1, keys: { long: 'l', short: 's', close: 'c' } };
 
 let cfg = { ...DEFAULTS };
 let lighter = null, market = null, symbol = '';
@@ -47,7 +47,9 @@ function render() {
   $('price').classList.toggle('stale', age > MAX_PRICE_AGE_MS);
   // where the SL would land right now, in $ from the entry price
   const mid = tick ? (tick.bid + tick.ask) / 2 : 0;
-  const gap = cfg.slMode === 'usd' ? cfg.slValue : (mid * cfg.slValue) / 100 / cfg.leverage;
+  const gap = slGap({ ref: mid, leverage: cfg.leverage, slMode: cfg.slMode, slValue: cfg.slValue, sizePct: cfg.sizePct });
+  const stake = lighter ? available * cfg.sizePct / 100 : 0;
+  $('sizeInfo').textContent = stake > 0 ? `${stake.toFixed(2)} $ → ${(stake * cfg.leverage).toFixed(0)} $ de position` : '';
   $('trade').textContent = mid && gap > 0 ? `SL à ±${gap.toFixed(2)} $ du prix` : 'SL —';
   for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = cfg.keys[a].toUpperCase();
 
@@ -73,6 +75,9 @@ function fillForm() {
 function fillQuick() {
   $('leverage').value = cfg.leverage;
   $('slValue').value = cfg.slValue;
+  $('sizePct').value = cfg.sizePct;
+  $('sizePctLabel').textContent = cfg.sizePct + ' %';
+  $('sizePct').style.setProperty('--p', cfg.sizePct + '%');
   $('slMode').textContent = cfg.slMode === 'usd' ? '$' : '% cap';
   $('slMode').title = cfg.slMode === 'usd' ? 'Écart en $ du prix (clic : % du capital)' : '% du capital perdu si touché (clic : écart en $)';
 }
@@ -94,6 +99,9 @@ $('levDown').addEventListener('click', () => setLeverage(cfg.leverage - 1));
 $('levUp').addEventListener('click', () => setLeverage(cfg.leverage + 1));
 $('leverage').addEventListener('change', (e) => setLeverage(Number(e.target.value)));
 $('slValue').addEventListener('change', (e) => { const v = Number(e.target.value); if (v > 0) { cfg.slValue = v; saveCfg(); } fillQuick(); });
+$('sizePct').addEventListener('input', (e) => { cfg.sizePct = Math.max(1, Math.min(100, Number(e.target.value) || 100)); fillQuick(); });
+$('sizePct').addEventListener('change', () => { saveCfg(); e_blur(); });
+const e_blur = () => document.activeElement?.blur(); // give the focus back so hotkeys keep working
 $('slMode').addEventListener('click', () => { cfg.slMode = cfg.slMode === 'usd' ? 'capitalPct' : 'usd'; saveCfg(); fillQuick(); });
 // Enter in a quick field validates and gives the focus back so hotkeys work again
 for (const id of ['leverage', 'slValue']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
@@ -270,7 +278,7 @@ async function run(action) {
       say('Close envoyé.', 'okmsg');
     } else {
       if (size) return say('Position déjà ouverte : ferme-la d\'abord.', 'err');
-      const o = computeOrder({ side: action, bid: tick.bid, ask: tick.ask, balance: available, leverage: cfg.leverage, slMode: cfg.slMode, slValue: cfg.slValue, sizeDecimals: market.sizeDecimals, priceDecimals: market.priceDecimals, minBase: market.minBase });
+      const o = computeOrder({ side: action, bid: tick.bid, ask: tick.ask, balance: available, leverage: cfg.leverage, sizePct: cfg.sizePct, slMode: cfg.slMode, slValue: cfg.slValue, sizeDecimals: market.sizeDecimals, priceDecimals: market.priceDecimals, minBase: market.minBase });
       if (!o.ok) return say('Refusé : ' + o.reason, 'err');
       await lighter.openWithSl({ isAsk: action === 'short' ? 1 : 0, ...o });
       const p = 10 ** market.priceDecimals;

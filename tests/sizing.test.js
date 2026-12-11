@@ -49,3 +49,16 @@ test('refuses zero balance, bad leverage, tiny size, negative SL', () => {
   assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 5000 }).ok, false);
   assert.equal(computeOrder({ ...base, side: 'long', slMode: 'usd', slValue: 0 }).ok, false);
 });
+
+test('size follows the % of capital put in; SL in % cap still means % of the whole capital', async () => {
+  const { computeOrder } = await import('../extension/sizing.js');
+  const base = { side: 'long', bid: 999, ask: 1000, balance: 100, leverage: 10, slMode: 'capitalPct', slValue: 1, sizeDecimals: 4, priceDecimals: 2, minBase: 0.001 };
+  const full = computeOrder(base), half = computeOrder({ ...base, sizePct: 50 });
+  assert.equal(full.baseAmount, 9800);   // 100 * 10 * 0.98 / 1000 = 0.98
+  assert.equal(half.baseAmount, 4900);   // half the size
+  // loss if SL hit = size * gap ≈ 1 % of 100 $ in both cases
+  const loss = (o) => (o.baseAmount / 1e4) * (1000 - o.slTrigger / 100);
+  assert.ok(Math.abs(loss(full) - 0.98) < 0.02 && Math.abs(loss(half) - 0.98) < 0.02);
+  assert.equal(computeOrder({ ...base, sizePct: 0 }).ok, false);
+  assert.equal(computeOrder({ ...base, sizePct: 150 }).ok, false);
+});

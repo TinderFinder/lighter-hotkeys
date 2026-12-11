@@ -127,7 +127,7 @@ La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`
 - Les touches ne réagissent pas pendant que tu écris dans un champ texte.
 - Elles sont refusées si une position est déjà ouverte sur le marché (pour éviter de doubler par erreur), si le prix n'est pas à jour, ou si le capital est trop faible.
 
-**Taille** = capital disponible × levier × 0,98 / prix. Les 2 % restants servent de marge pour les frais et l'écart de prix.
+**Mise** : le curseur choisit le % du capital disponible mis dans chaque trade (100 % par défaut). **Taille** = capital disponible × % misé × levier × 0,98 / prix. Les 2 % restants servent de marge pour les frais et l'écart de prix.
 
 **Levier** : boutons − / +. Le nouveau levier est envoyé à Lighter 1,5 s après ton dernier clic, ce qui coûte 1 action. Le levier est propre à chaque marché chez Lighter : renvoie-le si tu changes de marché.
 

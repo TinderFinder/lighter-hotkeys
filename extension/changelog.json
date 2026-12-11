@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Curseur « Mise » : choisis le % de ton capital disponible mis dans chaque trade (1 à 100 %). L'overlay affiche la mise en $ et la taille de position qui en découle.",
+      "En mode SL « % cap », le stop loss reste calé sur la perte en % de ton capital total, quel que soit le % misé."
+    ]
+  },
+  {
     "version": "0.5.1",
     "date": "2026-12-11",
     "notes": [
