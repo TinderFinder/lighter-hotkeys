@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.1",
+    "date": "2026-12-11",
+    "notes": [
+      "Les notes de version défilent maintenant jusqu'aux plus anciennes.",
+      "Barres de défilement fines et sombres, aux couleurs de l'extension (overlay et journal), à la place des barres blanches."
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-11",
     "notes": [

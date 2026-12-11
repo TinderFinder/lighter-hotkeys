@@ -45,3 +45,9 @@ tr.sel { background: #1a2436; }
 .empty { color: #6b7078; padding: 14px 0; }
 .note { color: #6b7078; font-size: 12px; margin-top: 32px; max-width: 900px; }
 .L { color: #2ecc71; font-weight: 700; } .S { color: #ff4d4f; font-weight: 700; }
+
+* { scrollbar-width: thin; scrollbar-color: #3a4150 #0f1115; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0f1115; }
+::-webkit-scrollbar-thumb { background: #3a4150; border-radius: 10px; border: 2px solid #0f1115; }
+::-webkit-scrollbar-thumb:hover { background: #4d8dff; }
