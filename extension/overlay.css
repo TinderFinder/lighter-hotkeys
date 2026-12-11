@@ -119,3 +119,19 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 #notesBody ul { margin: 0; padding-left: 1.1rem; }
 #notesBody li { margin: .2rem 0; font-size: .88rem; color: #d5d8dc; }
 :focus-visible { outline: 2px solid #2b6cff; outline-offset: 1px; }
+
+/* last 10 trades */
+#history { margin: .7rem 0 .2rem; padding-top: .55rem; border-top: 1px solid #262a31; font-size: .82rem; }
+.histHead { display: flex; justify-content: space-between; margin-bottom: .3rem; color: #8a8f98; text-transform: uppercase; font-size: .72rem; letter-spacing: .04em; }
+#histTotal { font: 600 .82rem ui-monospace, monospace; text-transform: none; letter-spacing: 0; }
+.histRow { display: grid; grid-template-columns: 1.6rem minmax(0,1.3fr) 2.2rem minmax(0,1.2fr) minmax(0,1.3fr); gap: .3rem; align-items: center;
+  padding: .18rem .3rem; border-radius: .3rem; font-variant-numeric: tabular-nums; }
+.histRow > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.histRow > :last-child { text-align: right; font-family: ui-monospace, monospace; font-weight: 600; }
+.histCols { color: #6b7078; font-size: .72rem; }
+#histRows .histRow:nth-child(odd) { background: rgba(255,255,255,.035); }
+.histRow .long { color: #2ecc71; font-weight: 700; }
+.histRow .short { color: #ff4d4f; font-weight: 700; }
+#histTotal.up, .histRow .up { color: #2ecc71; }
+#histTotal.down, .histRow .down { color: #ff4d4f; }
+.histEmpty { color: #6b7078; padding: .2rem .3rem; }

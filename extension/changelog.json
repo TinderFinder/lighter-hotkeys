@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Les 10 derniers trades en bas de l'overlay : sens, mise (marge engagée), levier, durée et PnL réel (ce qui est arrivé sur ton compte, frais compris).",
+      "Total des 10 trades en haut du tableau. Survole une ligne pour voir la taille, le prix d'entrée, l'heure et le PnL en %.",
+      "Enregistré par l'overlay lui-même, sans aucune requête en plus : seuls les trades fermés pendant que Lighter est ouvert apparaissent."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-11",
     "notes": [

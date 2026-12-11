@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lighter Hotkeys",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Long / short / close en une touche avec SL groupé, et compteur d'actions sur 60 s.",
   "permissions": ["storage"],
   "host_permissions": [

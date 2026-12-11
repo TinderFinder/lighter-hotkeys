@@ -137,6 +137,8 @@ La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`
 
 La ligne « SL à ±… $ du prix » montre où tomberait le SL à cet instant.
 
+**10 derniers trades** : en bas de l'overlay, chaque trade fermé avec son sens, sa mise (marge engagée = taille × prix / levier), son levier, sa durée et son PnL réel (variation du capital entre l'ouverture et la fermeture, frais compris). L'overlay les enregistre lui-même à partir des positions qu'il reçoit déjà : aucune action Lighter en plus, mais un trade ouvert et fermé pendant que Lighter n'est pas ouvert n'apparaît pas.
+
 **Compteur** : il compte tes ordres, les requêtes de l'extension, et ce que tu fais à la main dans Lighter (déplacer un SL, annuler…). Il devient rouge à 50 et ne bloque rien. Il ne compte pas les lectures que fait l'interface Lighter elle-même.
 
 **Fenêtre** :

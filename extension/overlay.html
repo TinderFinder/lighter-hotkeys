@@ -51,6 +51,12 @@
   </section>
   <p id="msg" class="small" role="status">Ouvre ⚙ pour configurer.</p>
 
+  <section id="history">
+    <div class="histHead"><span>10 derniers trades</span><span id="histTotal"></span></div>
+    <div class="histRow histCols"><span>Sens</span><span>Mise</span><span>Lev</span><span>Durée</span><span>PnL</span></div>
+    <div id="histRows"></div>
+  </section>
+
   <details id="settings">
     <summary>⚙ Réglages</summary>
     <label>Réseau <select id="network"><option value="testnet">testnet</option><option value="mainnet">mainnet</option></select></label>

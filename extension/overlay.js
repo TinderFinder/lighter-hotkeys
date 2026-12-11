@@ -2,6 +2,7 @@ import { createCounter, RED_AT } from './counter.js';
 import { computeOrder, positionPnl } from './sizing.js';
 import { createLighter } from './lighter.js';
 import { cmpVersion, notesBetween } from './version.js';
+import { onPositions, settle, addTrades, formatDuration } from './trades.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
@@ -9,7 +10,7 @@ const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, private
 
 let cfg = { ...DEFAULTS };
 let lighter = null, market = null, symbol = '';
-let tick = null, available = 0, positions = {};
+let tick = null, available = 0, collateral = NaN, positions = {};
 let busy = false;
 let clockOffset = 0; // ms between Lighter server clock and this PC
 const myTab = await chrome.tabs?.getCurrent?.().catch(() => null);
@@ -96,6 +97,49 @@ $('slMode').addEventListener('click', () => { cfg.slMode = cfg.slMode === 'usd' 
 // Enter in a quick field validates and gives the focus back so hotkeys work again
 for (const id of ['leverage', 'slValue']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
 
+// ---------- last trades (recorded here, from positions + collateral: no extra request) ----------
+let journal = (await chrome.storage.local.get('trades')).trades || [];
+const openTrades = (await chrome.storage.local.get('openTrades')).openTrades || {};
+chrome.storage.onChanged.addListener((c) => { if (c.trades) { journal = c.trades.newValue || []; renderHistory(); } });
+
+function journalPositions(p) {
+  const closed = onPositions(openTrades, p, { now: Date.now(), collateral: Number.isFinite(collateral) ? collateral : available });
+  chrome.storage.local.set({ openTrades });
+  if (!closed.length) return;
+  // collateral is updated by Lighter right after the close: read it a moment later
+  setTimeout(async () => {
+    for (const t of closed) settle(t, Number.isFinite(collateral) ? collateral : available);
+    const { trades = [] } = await chrome.storage.local.get('trades');
+    journal = addTrades(trades, closed);
+    await chrome.storage.local.set({ trades: journal });
+    renderHistory();
+  }, 2500);
+}
+
+function renderHistory() {
+  const last = journal.slice(0, 10);
+  const money = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) + ' $';
+  const rows = last.map((t) => {
+    const row = document.createElement('div');
+    row.className = 'histRow';
+    const cell = (text, cls = '') => { const c = document.createElement('span'); c.textContent = text; if (cls) c.className = cls; row.append(c); };
+    const pct = t.pnl !== null && t.margin ? ` (${(t.pnl / t.margin * 100).toFixed(1)} %)` : '';
+    row.title = `${t.symbol} ${t.side} ${t.size} @ ${t.entry} · fermé le ${new Date(t.closedAt).toLocaleString('fr-FR')}${pct}`;
+    cell(t.side === 'long' ? 'L' : 'S', t.side);
+    cell(t.margin !== null ? t.margin.toFixed(2) + ' $' : '—');
+    cell(t.leverage ? t.leverage + 'x' : '—');
+    cell(formatDuration(t.closedAt - t.openedAt));
+    cell(t.pnl !== null ? money(t.pnl) : '—', t.pnl > 0 ? 'up' : t.pnl < 0 ? 'down' : '');
+    return row;
+  });
+  if (!rows.length) { const e = document.createElement('div'); e.className = 'histEmpty'; e.textContent = 'Aucun trade pour l\'instant. Ils s\'ajoutent ici à chaque clôture.'; rows.push(e); }
+  $('histRows').replaceChildren(...rows);
+  const total = last.reduce((a, t) => a + (t.pnl || 0), 0);
+  $('histTotal').textContent = last.length ? 'Total ' + money(total) : '';
+  $('histTotal').className = total > 0 ? 'up' : total < 0 ? 'down' : '';
+}
+renderHistory();
+
 // ---------- connection ----------
 async function connect() {
   lighter?.stop();
@@ -112,8 +156,8 @@ async function connect() {
       if (t?.serverAt) clockOffset = t.serverAt - t.at; // server clock, free: comes with each price update
       if (!t || t.marketId === market?.marketId) tick = t;
     },
-    onStats: (s) => { available = s.available; },
-    onAccount: (p) => { positions = { ...positions, ...p }; },
+    onStats: (s) => { available = s.available; if (Number.isFinite(s.collateral)) collateral = s.collateral; },
+    onAccount: (p) => { positions = { ...positions, ...p }; journalPositions(p); },
     onStatus: (s) => { $('net').textContent = `${cfg.network} · ${s}`; },
   });
   try {

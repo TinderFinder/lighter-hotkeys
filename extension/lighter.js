@@ -79,7 +79,7 @@ export function createLighter({ network, privateKey, apiKeyIndex, accountIndex, 
       if (t.endsWith('/ticker') && m.ticker) {
         onTick({ marketId: Number(m.channel?.split(':')[1]), bid: +m.ticker.b?.price, ask: +m.ticker.a?.price, at: Date.now(), serverAt: m.timestamp });
       } else if (t.endsWith('/user_stats') && m.stats) {
-        onStats({ available: +(m.stats.cross_stats?.available_balance ?? m.stats.available_balance) });
+        onStats({ available: +(m.stats.cross_stats?.available_balance ?? m.stats.available_balance), collateral: +(m.stats.cross_stats?.collateral ?? m.stats.collateral) });
       } else if (t.endsWith('/account_all') && m.positions) {
         onAccount(m.positions);
       } else if (m.error || t === 'error') {
