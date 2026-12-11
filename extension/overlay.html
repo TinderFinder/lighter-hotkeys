@@ -69,15 +69,18 @@
     <button id="updClose" aria-label="Masquer" title="Masquer (revient à la prochaine version)">✕</button>
     <div id="updText"></div>
     <div class="updBtns">
-      <button id="updGet">Télécharger</button>
+      <button id="updGet">Mettre à jour</button>
       <button id="updNotes" class="ghost">Voir les changements</button>
     </div>
-    <ol id="updSteps" class="small" hidden>
-      <li>Trouve l'ancien dossier : ouvre <b>chrome://extensions</b>, clique <b>Détails</b> sur Lighter Hotkeys. La ligne <b>« Chargée depuis »</b> donne son emplacement.</li>
-      <li>Décompresse le ZIP téléchargé et copie son dossier <b>extension</b> à cet emplacement, en remplaçant les fichiers.</li>
-      <li>Reviens dans <b>chrome://extensions</b> et clique ↻ sur Lighter Hotkeys.</li>
-      <li>Recharge Lighter (F5). Le bandeau disparaît, tes réglages sont gardés.</li>
-    </ol>
+    <div id="updSteps" class="small" hidden>
+      <ol>
+        <li>Si Chrome demande s'il faut garder le fichier, clique <b>Conserver</b>.</li>
+        <li>Ouvre le fichier téléchargé <b>Mettre-a-jour-Lighter-Hotkeys.bat</b>. Si Windows affiche « Windows a protégé votre ordinateur » : <b>Informations complémentaires</b> → <b>Exécuter quand même</b>.</li>
+        <li>Quand la fenêtre noire affiche « Termine », clique <b>Appliquer</b>.</li>
+      </ol>
+      <div id="updState">En attente des nouveaux fichiers…</div>
+      <button id="updApply">Appliquer</button>
+    </div>
   </section>
 
   <!-- patch notes: "what's new" after an update, or the full history -->

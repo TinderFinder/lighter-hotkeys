@@ -249,16 +249,59 @@ chrome.storage.local.set({ seenVersion: VERSION });
     $('update').hidden = false;
     $('notesBtn').classList.add('new');
     // Download once: after the click the button goes away (also after a reload) and only the steps stay.
-    const downloaded = () => { $('updGet').hidden = true; $('updSteps').hidden = false; };
+    const downloaded = () => { $('updGet').hidden = true; $('updSteps').hidden = false; watchFiles(); };
     if ((await chrome.storage.local.get('downloadedVersion')).downloadedVersion === remote.version) downloaded();
-    $('updGet').addEventListener('click', () => {
-      window.open(ZIP_URL, '_blank');
+    $('updGet').addEventListener('click', async () => {
+      downloadUpdater(await fetch('updater.ps1').then((r) => r.text()));
       chrome.storage.local.set({ downloadedVersion: remote.version });
       downloaded();
     });
     $('updNotes').addEventListener('click', () => showNotes(`Ce qui change en v${remote.version}`, notesBetween(remoteLog, VERSION, remote.version)));
   } catch { /* offline or GitHub down: no banner */ }
 })();
+
+// The updater is a .bat that runs updater.ps1 with this extension's id, so the script can read the
+// browser profile and find the folder this extension is loaded from, whatever the PC.
+function downloadUpdater(ps1) {
+  const bat = [
+    '@echo off',
+    'title Mise a jour Lighter Hotkeys',
+    `set "LH_ID=${chrome.runtime.id}"`,
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0'); & ([scriptblock]::Create($s.Substring($s.IndexOf('#'+'PSSTART'))))"`,
+    'echo.',
+    'pause',
+    'exit /b',
+    '#PSSTART',
+    ps1,
+  ].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bat], { type: 'application/octet-stream' }));
+  a.download = 'Mettre-a-jour-Lighter-Hotkeys.bat';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+// Unpacked extensions read their files from disk: once the script has copied the new version,
+// manifest.json on disk is newer than the one Chrome is running.
+let watching = null;
+function watchFiles() {
+  if (watching) return;
+  watching = setInterval(async () => {
+    const disk = await fetch('manifest.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+    if (disk && cmpVersion(disk.version, VERSION) > 0) {
+      clearInterval(watching);
+      $('updState').textContent = `✔ Version ${disk.version} installée. Clique Appliquer.`;
+      $('updState').classList.add('ready');
+      $('updApply').classList.add('ready');
+    }
+  }, 2000);
+}
+
+// Apply: reload the extension, and the Lighter page so the new overlay shows up.
+$('updApply').addEventListener('click', () => {
+  if (myTab) chrome.tabs.sendMessage(myTab.id, { type: 'reloadPage' }).catch(() => {});
+  setTimeout(() => chrome.runtime.reload(), 300);
+});
 
 // ---------- start ----------
 cfg = { ...DEFAULTS, ...savedCfg };

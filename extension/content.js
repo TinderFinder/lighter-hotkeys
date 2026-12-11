@@ -116,5 +116,9 @@
     if (sym !== market) { market = sym; send({ to: 'lh-overlay', type: 'market', symbol: sym }); }
   };
   setInterval(checkMarket, 500);
-  chrome.runtime.onMessage.addListener((msg) => { if (msg?.type === 'hello') { market = ''; checkMarket(); } });
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === 'hello') { market = ''; checkMarket(); }
+    // after an update the extension reloads itself; this script survives a moment, long enough to refresh the page
+    if (msg?.type === 'reloadPage') setTimeout(() => location.reload(), 1200);
+  });
 })();

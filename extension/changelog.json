@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Mise à jour presque automatique : « Mettre à jour » télécharge un petit fichier ; un double-clic dessus installe la nouvelle version au bon endroit, tout seul.",
+      "Le fichier retrouve lui-même le dossier de l'extension sur ton PC (Chrome, Edge ou Brave) et vérifie que c'est bien Lighter Hotkeys avant de remplacer quoi que ce soit.",
+      "Bouton « Appliquer » : recharge l'extension et la page Lighter. Plus besoin de passer par chrome://extensions."
+    ]
+  },
+  {
     "version": "0.2.2",
     "date": "2026-12-10",
     "notes": [
