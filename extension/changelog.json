@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.0.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Version officielle 1.0 : touches, SL groupé, compteur, sessions, journal et export Excel, mise en %, fenêtre à forme fixe, mises à jour en un clic."
+    ]
+  },
+  {
     "version": "0.7.1",
     "date": "2026-12-11",
     "notes": [
