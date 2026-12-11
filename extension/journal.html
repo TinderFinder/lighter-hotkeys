@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Journal de trading · Lighter Hotkeys</title>
+  <link rel="stylesheet" href="journal.css">
+  <script type="module" src="journal.js"></script>
+</head>
+<body>
+  <header>
+    <h1>📒 Journal de trading</h1>
+    <div class="year">
+      <button id="prevYear" aria-label="Année précédente">‹</button>
+      <span id="yearLabel"></span>
+      <button id="nextYear" aria-label="Année suivante">›</button>
+    </div>
+    <button id="export">⬇ Exporter en Excel</button>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section>
+    <h2>Calendrier <span class="hint">clique sur un jour pour voir ses trades</span></h2>
+    <div id="calendar" class="calendar"></div>
+  </section>
+
+  <section id="detail" hidden>
+    <h2 id="detailTitle"></h2>
+    <div id="detailBody"></div>
+  </section>
+
+  <section>
+    <h2>Sessions <span class="hint">clique sur une session pour voir ses trades</span></h2>
+    <div class="scroll"><table id="sessions"></table></div>
+  </section>
+
+  <p class="note">
+    Les trades sont enregistrés par l'overlay pendant que Lighter est ouvert. Dépôts et retraits sont détectés quand tu n'as
+    aucune position ouverte et ne comptent jamais comme gain ou perte. Résultat d'une session = capital de fin − capital de départ − dépôts + retraits.
+  </p>
+</body>
+</html>

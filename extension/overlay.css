@@ -135,3 +135,14 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 #histTotal.up, .histRow .up { color: #2ecc71; }
 #histTotal.down, .histRow .down { color: #ff4d4f; }
 .histEmpty { color: #6b7078; padding: .2rem .3rem; }
+
+/* trading session */
+#session { margin: .7rem 0 0; padding-top: .55rem; border-top: 1px solid #262a31; }
+.sessBtns { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: .4rem; }
+.sessBtns button { margin: 0; padding: .4rem .3rem; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sessBtn { background: #1f6f43; }
+#sessBtn.stop { background: #8a2b2d; }
+#journalBtn { border-color: #3a4150; color: #c9ccd1; }
+#sessInfo { margin-top: .35rem; font-variant-numeric: tabular-nums; }
+#sessInfo.up { color: #2ecc71; } #sessInfo.down { color: #ff4d4f; }
+#history { border-top: 0; padding-top: .2rem; }

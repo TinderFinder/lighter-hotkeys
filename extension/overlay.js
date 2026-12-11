@@ -3,6 +3,7 @@ import { computeOrder, positionPnl } from './sizing.js';
 import { createLighter } from './lighter.js';
 import { cmpVersion, notesBetween } from './version.js';
 import { onPositions, settle, addTrades, formatDuration } from './trades.js';
+import { flowAmount, addFlow, sessionSummary } from './journal-core.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
@@ -106,6 +107,7 @@ function journalPositions(p) {
   const closed = onPositions(openTrades, p, { now: Date.now(), collateral: Number.isFinite(collateral) ? collateral : available });
   chrome.storage.local.set({ openTrades });
   if (!closed.length) return;
+  lastCloseAt = Date.now();
   // collateral is updated by Lighter right after the close: read it a moment later
   setTimeout(async () => {
     for (const t of closed) settle(t, Number.isFinite(collateral) ? collateral : available);
@@ -140,6 +142,59 @@ function renderHistory() {
 }
 renderHistory();
 
+// ---------- trading sessions, deposits / withdrawals ----------
+let lastCloseAt = 0;
+let { session = null, sessions = [], flows = [] } = await chrome.storage.local.get(['session', 'sessions', 'flows']);
+chrome.storage.onChanged.addListener((c) => {
+  if (c.session) session = c.session.newValue || null;
+  if (c.sessions) sessions = c.sessions.newValue || [];
+  if (c.flows) flows = c.flows.newValue || [];
+});
+const capital = () => (Number.isFinite(collateral) ? collateral : lighter ? available : NaN);
+
+// Collateral moved with no position open: money came in or went out. Recorded, never counted as a gain or a loss.
+function checkFlow(prev, next) {
+  const flat = !Object.keys(openTrades).length && !Object.values(positions).some((p) => Number(p.position));
+  const amount = flowAmount({ prev, next, flat, lastCloseAt, now: Date.now() });
+  if (!amount) return;
+  flows = addFlow(flows, { at: Date.now(), amount });
+  chrome.storage.local.set({ flows });
+  say(`${amount > 0 ? 'Dépôt' : 'Retrait'} détecté : ${amount > 0 ? '+' : '−'}${Math.abs(amount).toFixed(2)} $ (ni gain ni perte).`, 'okmsg');
+}
+
+$('sessBtn').addEventListener('click', async () => {
+  if (!session) {
+    if (!Number.isFinite(capital())) return say('Connecte-toi d\'abord (⚙) pour lire ton capital.', 'err');
+    session = { start: Date.now(), startCap: capital() };
+    await chrome.storage.local.set({ session });
+    say(`Session démarrée avec ${session.startCap.toFixed(2)} $.`, 'okmsg');
+  } else {
+    if (Object.keys(openTrades).length) return say('Ferme ta position avant de terminer la session.', 'err');
+    const done = { ...session, end: Date.now(), endCap: capital() };
+    const sum = sessionSummary(done, flows, journal);
+    sessions = [...sessions, done];
+    session = null;
+    await chrome.storage.local.set({ sessions, session: null });
+    say(`Session rangée : ${sum.result === null ? '—' : (sum.result >= 0 ? '+' : '−') + Math.abs(sum.result).toFixed(2) + ' $'} · ${sum.trades} trades. Voir 📒 Journal.`, 'okmsg');
+  }
+  renderSession();
+});
+$('journalBtn').addEventListener('click', () => window.open(chrome.runtime.getURL('journal.html'), '_blank'));
+
+function renderSession() {
+  $('sessBtn').textContent = session ? '■ Terminer la session' : '▶ Démarrer une session';
+  $('sessBtn').classList.toggle('stop', !!session);
+  $('sessInfo').hidden = !session;
+  if (!session) return;
+  const s = sessionSummary(session, flows, journal, { capNow: capital() });
+  const money = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) + ' $';
+  const moves = s.deposits || s.withdrawals ? ` · dépôts ${money(s.deposits - s.withdrawals)}` : '';
+  $('sessInfo').textContent = `En cours ${formatDuration(Date.now() - s.start)} · ${s.result === null ? '—' : money(s.result)}${s.pct === null ? '' : ` (${s.pct >= 0 ? '+' : '−'}${Math.abs(s.pct).toFixed(1)} %)`} · ${s.trades} trade${s.trades > 1 ? 's' : ''}${moves}`;
+  $('sessInfo').className = 'small ' + (s.result > 0 ? 'up' : s.result < 0 ? 'down' : '');
+}
+renderSession();
+setInterval(renderSession, 1000);
+
 // ---------- connection ----------
 async function connect() {
   lighter?.stop();
@@ -156,7 +211,7 @@ async function connect() {
       if (t?.serverAt) clockOffset = t.serverAt - t.at; // server clock, free: comes with each price update
       if (!t || t.marketId === market?.marketId) tick = t;
     },
-    onStats: (s) => { available = s.available; if (Number.isFinite(s.collateral)) collateral = s.collateral; },
+    onStats: (s) => { available = s.available; if (Number.isFinite(s.collateral)) { checkFlow(collateral, s.collateral); collateral = s.collateral; } },
     onAccount: (p) => { positions = { ...positions, ...p }; journalPositions(p); },
     onStatus: (s) => { $('net').textContent = `${cfg.network} · ${s}`; },
   });

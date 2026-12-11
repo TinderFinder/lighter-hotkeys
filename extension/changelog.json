@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Sessions de trading : ▶ Démarrer note ton capital de départ, ■ Terminer range la session avec son résultat, sa durée et ses trades.",
+      "Dépôts et retraits détectés automatiquement (quand aucune position n'est ouverte) : ils ne comptent jamais comme gain ou perte.",
+      "📒 Journal : calendrier de toute l'année (gain ou perte de chaque jour et de chaque mois), liste des sessions, détail des trades en cliquant sur un jour ou une session.",
+      "Export Excel : onglets Calendrier, Sessions, Jours, Trades et Dépôts et retraits."
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-11",
     "notes": [

@@ -1,0 +1,61 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { flowAmount, addFlow, sessionSummary, dailyTotals, monthTotals, dayKey } from '../extension/journal-core.js';
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+test('collateral change while flat = deposit / withdrawal; not while in a trade or just after a close', () => {
+  assert.equal(flowAmount({ prev: 10, next: 15, flat: true, now: 100000 }), 5);
+  assert.equal(flowAmount({ prev: 15, next: 12, flat: true, now: 100000 }), -3);
+  assert.equal(flowAmount({ prev: 10, next: 15, flat: false, now: 100000 }), 0);
+  assert.equal(flowAmount({ prev: 10, next: 9.9, flat: true, lastCloseAt: 95000, now: 100000 }), 0); // trade just closed
+  assert.equal(flowAmount({ prev: 10, next: 10.004, flat: true, now: 100000 }), 0); // noise
+  assert.equal(flowAmount({ prev: NaN, next: 10, flat: true, now: 100000 }), 0); // first reading
+});
+
+test('same flow seen by two tabs is kept once', () => {
+  const f = addFlow(addFlow([], { at: 1000, amount: 5 }), { at: 4000, amount: 5 });
+  assert.equal(f.length, 1);
+});
+
+test('session result ignores deposits and withdrawals', () => {
+  // start 10 $, +1.5 trading, deposit 20, withdraw 8, -0.5 trading => end 23
+  const flows = [{ at: 2000, amount: 20 }, { at: 3000, amount: -8 }, { at: 99999, amount: 50 } /* after the session */];
+  const trades = [{ closedAt: 1500, pnl: 1.5 }, { closedAt: 4000, pnl: -0.5 }, { closedAt: 4500, pnl: null }];
+  const s = sessionSummary({ start: 1000, end: 5000, startCap: 10, endCap: 23 }, flows, trades);
+  near(s.deposits, 20); near(s.withdrawals, 8); near(s.result, 1);
+  near(s.pct, (1 / 30) * 100);
+  assert.equal(s.trades, 3); assert.equal(s.wins, 1); assert.equal(s.losses, 1); near(s.winRate, 50);
+  near(s.best, 1.5); near(s.worst, -0.5);
+  assert.equal(s.running, false);
+});
+
+test('running session uses the current capital', () => {
+  const s = sessionSummary({ start: 0, startCap: 10 }, [], [], { now: 60000, capNow: 10.4 });
+  assert.equal(s.running, true); near(s.result, 0.4);
+});
+
+test('day and month totals', () => {
+  const d1 = new Date(2026, 11, 11, 10).getTime(), d2 = new Date(2026, 11, 11, 22).getTime(), d3 = new Date(2026, 0, 3, 9).getTime();
+  const days = dailyTotals([{ closedAt: d1, pnl: 1 }, { closedAt: d2, pnl: -0.25 }, { closedAt: d3, pnl: 2 }, { closedAt: d3, pnl: null }]);
+  near(days['2026-12-11'].pnl, 0.75); assert.equal(days['2026-12-11'].trades, 2);
+  assert.equal(dayKey(d3), '2026-01-03');
+  const m = monthTotals(days, 2026);
+  near(m[11].pnl, 0.75); near(m[0].pnl, 2); assert.equal(m[0].days, 1); assert.equal(m[5].trades, 0);
+});
+
+test('Excel sheets: calendar grid, sessions with total, trades', async () => {
+  const { workbookSheets } = await import('../extension/journal-core.js');
+  const t1 = new Date(2026, 11, 11, 10).getTime();
+  const sheets = workbookSheets({
+    sessions: [{ start: t1 - 60000, end: t1 + 60000, startCap: 10, endCap: 11.5 }],
+    flows: [{ at: t1 + 1000, amount: 1 }],
+    trades: [{ symbol: 'ETH', side: 'long', size: 0.3, entry: 1500, margin: 9, leverage: 50, openedAt: t1 - 5000, closedAt: t1, pnl: 0.5 }],
+  }, 2026);
+  assert.deepEqual(sheets.map((s) => s.name), ['Calendrier 2026', 'Sessions', 'Jours 2026', 'Trades', 'Dépôts et retraits']);
+  const dec = sheets[0].rows[12]; // header + 11 months before
+  assert.equal(dec[0].v, 'Décembre');
+  assert.equal(dec[11].v, 0.5);       // day 11
+  assert.equal(sheets[0].rows[2][30], null); // 30 February does not exist
+  near(sheets[1].rows[1][8].v, 0.5);  // 11.5 - 10 - 1 deposit
+});

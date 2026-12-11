@@ -2,7 +2,7 @@
 // A trade = a position going from 0 to non-zero, then back to 0 on the same market.
 // PnL = collateral after the close - collateral before the open: what really landed in the account.
 
-export const KEEP = 50; // trades kept in storage; the overlay shows the last 10
+export const KEEP = 5000; // trades kept in storage (the journal uses them all; the overlay shows the last 10)
 
 // open: { [marketId]: { symbol, side, size, entry, leverage, openedAt, before } }
 // Returns the trades that just closed (pnl still null: it is set by settle() once collateral has moved).
