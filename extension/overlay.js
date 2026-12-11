@@ -417,3 +417,19 @@ fillForm();
 render();
 if (myTab) chrome.tabs.sendMessage(myTab.id, { type: 'hello' }).catch(() => {});
 connect();
+
+// Window shape = content shape: tell the page script how tall the content is, as a multiple of the
+// width (everything is in rem = % of width, so this ratio does not change when the window is zoomed).
+// The open settings panel is left out: it scrolls instead of stretching the window.
+let lastRatio = 0;
+setInterval(() => {
+  const settings = document.getElementById('settings');
+  let bottom = 0;
+  for (const el of document.body.children) {
+    if (el.hidden || el.tagName === 'SCRIPT' || getComputedStyle(el).position === 'fixed' || !el.offsetHeight) continue;
+    const r = (el === settings && settings.open ? settings.querySelector('summary') : el).getBoundingClientRect();
+    bottom = Math.max(bottom, r.bottom + scrollY);
+  }
+  const ratio = (bottom + parseFloat(getComputedStyle(document.body).paddingBottom)) / innerWidth;
+  if (innerWidth && Math.abs(ratio - lastRatio) > 0.004) { lastRatio = ratio; parent.postMessage({ lhRatio: ratio }, '*'); }
+}, 400);

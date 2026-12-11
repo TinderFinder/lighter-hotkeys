@@ -6,7 +6,8 @@
 
   // One shape: height follows width. The overlay content is sized in rem = 4.65 % of the width,
   // so making the window bigger or smaller zooms everything without moving anything around.
-  const BAR = 26, RATIO = 2.36, MIN_W = 170, DEF_W = 280;
+  const BAR = 26, MIN_W = 170, DEF_W = 280;
+  let RATIO = 2.3; // updated by the overlay to its real content height (see overlay.js)
   const heightFor = (w) => Math.round(BAR + w * RATIO);
   const root = document.createElement('div');
   root.id = 'lh-root';
@@ -65,6 +66,10 @@
   const box = () => { const r = root.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
   chrome.storage.local.get('overlayBox').then((v) => place(v.overlayBox || box()));
   addEventListener('resize', () => place(box()));
+  addEventListener('message', (e) => {
+    const r = e.source === frame.contentWindow && e.data?.lhRatio;
+    if (typeof r === 'number' && r > 0.5 && r < 6) { RATIO = r; place(box()); }
+  });
 
   // Drag / resize with pointer capture: the element keeps every move event even when the
   // mouse goes fast over the chart iframe, so the window never "lets go".

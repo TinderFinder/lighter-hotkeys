@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.7.1",
+    "date": "2026-12-11",
+    "notes": [
+      "Plus de grande bande noire en bas : la fenêtre prend la hauteur exacte de son contenu (les 10 derniers trades restent affichés), toujours sans se déformer quand on l'agrandit."
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-11",
     "notes": [
