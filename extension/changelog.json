@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Les touches marchent même après un clic sur le graphique de Lighter (le graphique TradingView captait le clavier).",
+      "Fenêtre à forme fixe : le coin bleu agrandit ou rétrécit tout l'overlay en bloc (textes, boutons, tableau), sans le déformer. De tout petit à très grand.",
+      "Tout le contenu (session, 10 derniers trades) tient dans la fenêtre sans défiler."
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-11",
     "notes": [

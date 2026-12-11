@@ -124,7 +124,7 @@ La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`
 - **L** : long au marché, avec le stop loss posé dans le même ordre (1 action).
 - **S** : short au marché, avec le stop loss (1 action).
 - **C** : ferme toute la position au marché (1 action). Lighter annule le stop loss automatiquement.
-- Les touches ne réagissent pas pendant que tu écris dans un champ texte.
+- Les touches marchent partout sur la page Lighter, même après un clic sur le graphique, sauf pendant que tu écris dans un champ texte.
 - Elles sont refusées si une position est déjà ouverte sur le marché (pour éviter de doubler par erreur), si le prix n'est pas à jour, ou si le capital est trop faible.
 
 **Mise** : le curseur choisit le % du capital disponible mis dans chaque trade (100 % par défaut). **Taille** = capital disponible × % misé × levier × 0,98 / prix. Les 2 % restants servent de marge pour les frais et l'écart de prix.
@@ -149,7 +149,7 @@ La ligne « SL à ±… $ du prix » montre où tomberait le SL à cet instant.
 
 **Fenêtre** :
 - déplace-la par la barre du haut ;
-- agrandis-la par le coin bleu en bas à droite ;
+- agrandis-la ou rétrécis-la par le coin bleu en bas à droite : elle garde toujours la même forme et tout son contenu grandit ou rétrécit avec elle ;
 - ferme-la avec ✕, et rouvre-la avec le bouton **LH** au bord droit de l'écran. Quand elle est fermée, les touches restent actives.
 
 **Fond** : l'image `extension/img/win.jpg` apparaît en fondu quand le trade gagne, et `extension/img/lose.jpg` quand il perd. Remplace ces fichiers par tes propres images si tu veux, en gardant les mêmes noms.

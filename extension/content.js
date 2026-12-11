@@ -4,10 +4,13 @@
 (() => {
   if (window.top !== window || document.getElementById('lh-root')) return;
 
-  const MIN_W = 240, MIN_H = 260;
+  // One shape: height follows width. The overlay content is sized in rem = 4.65 % of the width,
+  // so making the window bigger or smaller zooms everything without moving anything around.
+  const BAR = 26, RATIO = 2.36, MIN_W = 170, DEF_W = 280;
+  const heightFor = (w) => Math.round(BAR + w * RATIO);
   const root = document.createElement('div');
   root.id = 'lh-root';
-  root.style.cssText = 'position:fixed;left:calc(100vw - 296px);top:70px;width:280px;height:500px;z-index:2147483647;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.5);border-radius:10px;overflow:hidden;border:1px solid #2b3038;';
+  root.style.cssText = 'position:fixed;left:calc(100vw - 296px);top:70px;width:280px;height:687px;z-index:2147483647;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.5);border-radius:10px;overflow:hidden;border:1px solid #2b3038;';
   const bar = document.createElement('div');
   bar.style.cssText = 'flex:none;height:26px;cursor:move;background:#111318;color:#8a8f98;font:11px system-ui;padding:0 4px 0 8px;user-select:none;touch-action:none;display:flex;align-items:center;';
   bar.append('⠿ Lighter Hotkeys');
@@ -51,14 +54,16 @@
 
   // keep the box on screen, remember it
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  function place({ left, top, width, height }) {
-    width = clamp(width, MIN_W, innerWidth); height = clamp(height, MIN_H, innerHeight);
+  function place({ left, top, width }) {
+    const maxW = Math.max(MIN_W, Math.min(innerWidth, (innerHeight - BAR) / RATIO));
+    width = Math.round(clamp(width || DEF_W, MIN_W, maxW));
+    const height = heightFor(width);
     root.style.width = width + 'px'; root.style.height = height + 'px';
     root.style.left = clamp(left, 0, innerWidth - width) + 'px';
     root.style.top = clamp(top, 0, innerHeight - 26) + 'px';
   }
   const box = () => { const r = root.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
-  chrome.storage.local.get('overlayBox').then((v) => { if (v.overlayBox) place(v.overlayBox); });
+  chrome.storage.local.get('overlayBox').then((v) => place(v.overlayBox || box()));
   addEventListener('resize', () => place(box()));
 
   // Drag / resize with pointer capture: the element keeps every move event even when the
@@ -84,7 +89,8 @@
     });
   }
   track(bar, (s, dx, dy) => place({ ...s, left: s.left + dx, top: s.top + dy }));
-  track(grip, (s, dx, dy) => place({ ...s, width: s.width + dx, height: s.height + dy }));
+  // follow whichever way the mouse moved most (right or down), keeping the shape
+  track(grip, (s, dx, dy) => place({ ...s, width: s.width + (Math.abs(dx) >= Math.abs(dy / RATIO) ? dx : dy / RATIO) }));
 
   const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
 
@@ -94,14 +100,33 @@
   chrome.storage.onChanged.addListener((c) => { if (c.keys) keys = c.keys.newValue; });
 
   const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-  addEventListener('keydown', (e) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(document.activeElement)) return;
+  const onKey = (e) => {
+    const doc = e.target?.ownerDocument || document;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(doc.activeElement)) return;
     const k = e.key.toLowerCase();
     const action = Object.keys(keys).find((a) => keys[a] === k);
     if (!action) return;
     e.preventDefault(); e.stopPropagation();
     send({ to: 'lh-overlay', type: 'key', action });
-  }, true);
+  };
+  // The Lighter chart (TradingView) lives in a same-origin iframe: once you click it, keys go there,
+  // not to this page. Listen inside every same-origin frame too; re-checked because the chart is rebuilt
+  // when you change market.
+  const hooked = new WeakSet();
+  const hook = (doc) => {
+    if (!doc || hooked.has(doc)) return;
+    hooked.add(doc);
+    doc.addEventListener('keydown', onKey, true);
+  };
+  const hookFrames = (doc) => {
+    hook(doc);
+    for (const f of doc.querySelectorAll('iframe')) {
+      if (f === frame) continue; // our overlay handles its own keys
+      try { if (f.contentDocument) hookFrames(f.contentDocument); } catch { /* cross-origin frame: not ours to read */ }
+    }
+  };
+  hookFrames(document);
+  setInterval(() => hookFrames(document), 1000);
 
   // transactions sent by the Lighter UI (from page-hook.js)
   addEventListener('message', (e) => {

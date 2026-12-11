@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 /* Everything is sized in rem; 1rem follows the window width, so the whole overlay scales when resized. */
-html { font-size: clamp(12px, 4.65vw, 24px); }
+html { font-size: 4.65vw; /* everything is in rem: the whole overlay scales with the window width */ }
 body { margin: 0; min-height: 100vh; padding: .77rem .92rem; color: #e6e8eb; font: 1rem/1.35 system-ui, sans-serif;
   background: #16181d; overflow-x: hidden; }
 /* trade background: an image behind a dark veil so text stays readable */
