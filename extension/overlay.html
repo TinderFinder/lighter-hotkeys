@@ -63,7 +63,7 @@
     <div id="sessInfo" class="small" hidden></div>
   </section>
 
-  <section id="history">
+  <section id="history" hidden>
     <div class="histHead"><span>10 derniers trades</span><span id="histTotal"></span></div>
     <div class="histRow histCols"><span title="Sens"></span><span>Mise</span><span>Lev</span><span>Durée</span><span>%</span><span>PnL</span></div>
     <div id="histRows"></div>
@@ -78,6 +78,8 @@
     <label>Touche long <input id="keyLong" maxlength="1"></label>
     <label>Touche short <input id="keyShort" maxlength="1"></label>
     <label>Touche close <input id="keyClose" maxlength="1"></label>
+    <label>Touche historique <input id="keyHist" readonly title="Clique ici puis appuie sur la touche voulue"></label>
+    <label>Historique : bascule <input id="histToggle" type="checkbox" title="Coché : un appui affiche, un autre cache. Décoché : l'historique s'affiche tant que la touche est maintenue."></label>
     <button id="save">Enregistrer et connecter</button>
     <p class="small hint">Utilise une clé dédiée (index 4 à 254), révocable dans Lighter. Elle reste dans ce navigateur.</p>
   </details>

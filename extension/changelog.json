@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-11",
+    "notes": [
+      "Les 10 derniers trades sont cachés : appuie sur Tab pour les afficher au même endroit, et encore une fois pour les cacher.",
+      "Touche modifiable dans ⚙ Réglages (« Touche historique » : clique dans le champ puis appuie sur la touche voulue).",
+      "Case « Historique : bascule » : décochée, l'historique ne s'affiche que tant que la touche est maintenue."
+    ]
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-11",
     "notes": [

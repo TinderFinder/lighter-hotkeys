@@ -7,7 +7,7 @@ import { flowAmount, addFlow, sessionSummary } from './journal-core.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
-const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, sizePct: 100, slMode: 'capitalPct', slValue: 1, keys: { long: 'l', short: 's', close: 'c' } };
+const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, sizePct: 100, slMode: 'capitalPct', slValue: 1, histToggle: true, keys: { long: 'l', short: 's', close: 'c', history: 'tab' } };
 
 let cfg = { ...DEFAULTS };
 let lighter = null, market = null, symbol = '';
@@ -68,6 +68,7 @@ setInterval(render, 100); // 100 ms so the seconds flip on time
 function fillForm() {
   for (const k of ['network', 'accountIndex', 'apiKeyIndex', 'privateKey']) $(k).value = cfg[k];
   $('keyLong').value = cfg.keys.long; $('keyShort').value = cfg.keys.short; $('keyClose').value = cfg.keys.close;
+  $('keyHist').value = keyName(cfg.keys.history); $('keyHist').dataset.key = cfg.keys.history; $('histToggle').checked = cfg.histToggle;
   fillQuick();
 }
 
@@ -239,10 +240,11 @@ $('save').addEventListener('click', async () => {
     accountIndex: $('accountIndex').value.trim(),
     apiKeyIndex: Number($('apiKeyIndex').value),
     privateKey: $('privateKey').value.trim(),
-    keys: { long: $('keyLong').value.toLowerCase(), short: $('keyShort').value.toLowerCase(), close: $('keyClose').value.toLowerCase() },
+    keys: { long: $('keyLong').value.toLowerCase(), short: $('keyShort').value.toLowerCase(), close: $('keyClose').value.toLowerCase(), history: $('keyHist').dataset.key },
+    histToggle: $('histToggle').checked,
   };
   if (!(cfg.apiKeyIndex >= 4 && cfg.apiKeyIndex <= 254)) return say('Index clé API : 4 à 254.', 'err');
-  if (new Set(Object.values(cfg.keys)).size !== 3 || Object.values(cfg.keys).some((k) => !k)) return say('Trois touches différentes requises.', 'err');
+  if (new Set(Object.values(cfg.keys)).size !== 4 || Object.values(cfg.keys).some((k) => !k)) return say('Quatre touches différentes requises.', 'err');
   await chrome.storage.local.set({ cfg, keys: cfg.keys });
   $('settings').open = false;
   await connect();
@@ -293,7 +295,7 @@ async function run(action) {
 // ---------- messages from content.js (only from this tab) ----------
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.to !== 'lh-overlay' || (myTab && sender.tab?.id !== myTab.id)) return;
-  if (msg.type === 'key') act(msg.action);
+  if (msg.type === 'key') msg.action === 'history' ? histKey(msg.up) : act(msg.action);
   else if (msg.type === 'uiTx') countAction(msg.n);
   else if (msg.type === 'market') { symbol = msg.symbol; if (lighter) { tick = null; market = symbol ? lighter.setMarket(symbol) : null; } }
 });
@@ -302,7 +304,24 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
   const a = Object.keys(cfg.keys).find((k) => cfg.keys[k] === e.key.toLowerCase());
-  if (a) { e.preventDefault(); act(a); }
+  if (a) { e.preventDefault(); a === 'history' ? histKey(false) : act(a); }
+});
+addEventListener('keyup', (e) => { if (e.key.toLowerCase() === cfg.keys.history) histKey(true); });
+
+// ---------- last trades: hidden until the history key (Tab by default) ----------
+// toggle mode: each press shows / hides; hold mode: shown while the key is held
+function histKey(up) {
+  const h = $('history');
+  if (cfg.histToggle) { if (!up) h.hidden = !h.hidden; }
+  else h.hidden = up;
+  sendRatio(); // resize the window right away
+}
+function keyName(k) { return k === ' ' ? 'Espace' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1); }
+// the history key field records the next key pressed (Tab, F1, a letter…)
+$('keyHist').addEventListener('keydown', (e) => {
+  if (['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return;
+  e.preventDefault(); e.stopPropagation();
+  $('keyHist').dataset.key = e.key.toLowerCase(); $('keyHist').value = keyName(e.key.toLowerCase());
 });
 
 // ---------- versions: patch notes and update check ----------
@@ -413,6 +432,7 @@ $('updApply').addEventListener('click', () => {
 
 // ---------- start ----------
 cfg = { ...DEFAULTS, ...savedCfg };
+cfg.keys = { ...DEFAULTS.keys, ...cfg.keys }; // configs saved before the history key existed
 fillForm();
 render();
 if (myTab) chrome.tabs.sendMessage(myTab.id, { type: 'hello' }).catch(() => {});
@@ -422,7 +442,7 @@ connect();
 // width (everything is in rem = % of width, so this ratio does not change when the window is zoomed).
 // The open settings panel is left out: it scrolls instead of stretching the window.
 let lastRatio = 0;
-setInterval(() => {
+function sendRatio() {
   const settings = document.getElementById('settings');
   let bottom = 0;
   for (const el of document.body.children) {
@@ -432,4 +452,5 @@ setInterval(() => {
   }
   const ratio = (bottom + parseFloat(getComputedStyle(document.body).paddingBottom)) / innerWidth;
   if (innerWidth && Math.abs(ratio - lastRatio) > 0.004) { lastRatio = ratio; parent.postMessage({ lhRatio: ratio }, '*'); }
-}, 400);
+}
+setInterval(sendRatio, 400);

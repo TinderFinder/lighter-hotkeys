@@ -100,9 +100,10 @@
   const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
 
   // hotkeys
-  let keys = { long: 'l', short: 's', close: 'c' };
-  chrome.storage.local.get('keys').then((v) => { if (v.keys) keys = v.keys; });
-  chrome.storage.onChanged.addListener((c) => { if (c.keys) keys = c.keys.newValue; });
+  const DEF_KEYS = { long: 'l', short: 's', close: 'c', history: 'tab' };
+  let keys = DEF_KEYS;
+  chrome.storage.local.get('keys').then((v) => { if (v.keys) keys = { ...DEF_KEYS, ...v.keys }; });
+  chrome.storage.onChanged.addListener((c) => { if (c.keys) keys = { ...DEF_KEYS, ...c.keys.newValue }; });
 
   const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
   const onKey = (e) => {
@@ -114,6 +115,8 @@
     e.preventDefault(); e.stopPropagation();
     send({ to: 'lh-overlay', type: 'key', action });
   };
+  // releasing the history key (hold mode)
+  const onKeyUp = (e) => { if (e.key.toLowerCase() === keys.history) send({ to: 'lh-overlay', type: 'key', action: 'history', up: true }); };
   // The Lighter chart (TradingView) lives in a same-origin iframe: once you click it, keys go there,
   // not to this page. Listen inside every same-origin frame too; re-checked because the chart is rebuilt
   // when you change market.
@@ -122,6 +125,7 @@
     if (!doc || hooked.has(doc)) return;
     hooked.add(doc);
     doc.addEventListener('keydown', onKey, true);
+    doc.addEventListener('keyup', onKeyUp, true);
   };
   const hookFrames = (doc) => {
     hook(doc);
