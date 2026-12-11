@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.1.1",
+    "date": "2026-12-11",
+    "notes": [
+      "Changer une touche : clique dans le champ (« Appuie… »), puis appuie sur n'importe quelle touche, Tab, Espace, flèches et F1-F12 compris. Elle est enregistrée tout de suite.",
+      "Échap annule et garde l'ancienne touche.",
+      "Une touche déjà utilisée par une autre action est refusée avec un message."
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-11",
     "notes": [

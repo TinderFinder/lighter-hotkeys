@@ -75,10 +75,10 @@
     <label>Index du compte <input id="accountIndex" type="number" min="0"></label>
     <label>Index clé API (4-254) <input id="apiKeyIndex" type="number" min="4" max="254"></label>
     <label>Clé privée API <input id="privateKey" type="password" autocomplete="off"></label>
-    <label>Touche long <input id="keyLong" maxlength="1"></label>
-    <label>Touche short <input id="keyShort" maxlength="1"></label>
-    <label>Touche close <input id="keyClose" maxlength="1"></label>
-    <label>Touche historique <input id="keyHist" readonly title="Clique ici puis appuie sur la touche voulue"></label>
+    <label>Touche long <input id="keyLong" class="keyPick" readonly></label>
+    <label>Touche short <input id="keyShort" class="keyPick" readonly></label>
+    <label>Touche close <input id="keyClose" class="keyPick" readonly></label>
+    <label>Touche historique <input id="keyHist" class="keyPick" readonly></label>
     <label>Historique : bascule <input id="histToggle" type="checkbox" title="Coché : un appui affiche, un autre cache. Décoché : l'historique s'affiche tant que la touche est maintenue."></label>
     <button id="save">Enregistrer et connecter</button>
     <p class="small hint">Utilise une clé dédiée (index 4 à 254), révocable dans Lighter. Elle reste dans ce navigateur.</p>

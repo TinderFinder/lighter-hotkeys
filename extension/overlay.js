@@ -51,7 +51,7 @@ function render() {
   const stake = lighter ? available * cfg.sizePct / 100 : 0;
   $('sizeInfo').textContent = stake > 0 ? `${stake.toFixed(2)} $ → ${(stake * cfg.leverage).toFixed(0)} $ de position` : '';
   $('trade').textContent = mid && gap > 0 ? `SL à ±${gap.toFixed(2)} $ du prix` : 'SL —';
-  for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = cfg.keys[a].toUpperCase();
+  for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
 
   $('avail').textContent = lighter ? available.toFixed(2) + ' $' : '—';
   const pos = market && positions[market.marketId];
@@ -67,8 +67,8 @@ setInterval(render, 100); // 100 ms so the seconds flip on time
 
 function fillForm() {
   for (const k of ['network', 'accountIndex', 'apiKeyIndex', 'privateKey']) $(k).value = cfg[k];
-  $('keyLong').value = cfg.keys.long; $('keyShort').value = cfg.keys.short; $('keyClose').value = cfg.keys.close;
-  $('keyHist').value = keyName(cfg.keys.history); $('keyHist').dataset.key = cfg.keys.history; $('histToggle').checked = cfg.histToggle;
+  for (const [a, id] of KEY_FIELDS) { $(id).dataset.key = cfg.keys[a]; $(id).value = keyName(cfg.keys[a]); }
+  $('histToggle').checked = cfg.histToggle;
   fillQuick();
 }
 
@@ -240,7 +240,7 @@ $('save').addEventListener('click', async () => {
     accountIndex: $('accountIndex').value.trim(),
     apiKeyIndex: Number($('apiKeyIndex').value),
     privateKey: $('privateKey').value.trim(),
-    keys: { long: $('keyLong').value.toLowerCase(), short: $('keyShort').value.toLowerCase(), close: $('keyClose').value.toLowerCase(), history: $('keyHist').dataset.key },
+    keys: Object.fromEntries(KEY_FIELDS.map(([a, id]) => [a, $(id).dataset.key])),
     histToggle: $('histToggle').checked,
   };
   if (!(cfg.apiKeyIndex >= 4 && cfg.apiKeyIndex <= 254)) return say('Index clé API : 4 à 254.', 'err');
@@ -316,13 +316,31 @@ function histKey(up) {
   else h.hidden = up;
   sendRatio(); // resize the window right away
 }
-function keyName(k) { return k === ' ' ? 'Espace' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1); }
-// the history key field records the next key pressed (Tab, F1, a letter…)
-$('keyHist').addEventListener('keydown', (e) => {
-  if (['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return;
-  e.preventDefault(); e.stopPropagation();
-  $('keyHist').dataset.key = e.key.toLowerCase(); $('keyHist').value = keyName(e.key.toLowerCase());
-});
+const ARROWS = { arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓' };
+function keyName(k) { return k === ' ' ? 'Espace' : ARROWS[k] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1)); }
+
+// ---------- key fields: click, then press any key (Tab, Espace, F1, flèches…); Échap cancels ----------
+const KEY_FIELDS = [['long', 'keyLong'], ['short', 'keyShort'], ['close', 'keyClose'], ['history', 'keyHist']];
+for (const [action, id] of KEY_FIELDS) {
+  const el = $(id);
+  el.addEventListener('focus', () => { el.classList.add('listening'); el.value = 'Appuie…'; });
+  el.addEventListener('blur', () => { el.classList.remove('listening'); el.value = keyName(el.dataset.key); });
+  el.addEventListener('keydown', async (e) => {
+    e.preventDefault(); e.stopPropagation(); // Tab must not move the focus, nor trigger a hotkey
+    const k = e.key.toLowerCase();
+    if (['shift', 'control', 'alt', 'meta', 'altgraph', 'capslock'].includes(k)) return; // wait for the real key
+    if (k !== 'escape') {
+      const taken = KEY_FIELDS.find(([a]) => a !== action && cfg.keys[a] === k);
+      if (taken) { say(`« ${keyName(k)} » est déjà la touche ${$(taken[1]).parentElement.firstChild.textContent.trim().replace('Touche ', '')}.`, 'err'); return; }
+      el.dataset.key = k;
+      cfg = { ...cfg, keys: { ...cfg.keys, [action]: k } };
+      await chrome.storage.local.set({ cfg, keys: cfg.keys }); // saved right away, no reconnect needed
+      for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
+      say(`Touche ${keyName(k)} enregistrée.`, 'okmsg');
+    }
+    el.blur();
+  });
+}
 
 // ---------- versions: patch notes and update check ----------
 const REPO_RAW = 'https://raw.githubusercontent.com/TinderFinder/lighter-hotkeys/main/extension/';

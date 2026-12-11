@@ -167,3 +167,6 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 #sizePct::-webkit-slider-runnable-track { height: .35rem; border-radius: 1rem; background: linear-gradient(90deg, #2b6cff var(--p), #262a31 var(--p)); }
 #sizePct::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1rem; margin-top: -.33rem; border-radius: 50%; background: #e6e8eb; border: 2px solid #2b6cff; box-shadow: 0 0 0 3px rgba(43,108,255,.2); }
 #sizePct:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(77,141,255,.5); }
+
+.keyPick { cursor: pointer; text-align: center; caret-color: transparent; }
+.keyPick.listening { border-color: #4d8dff; color: #8fb4ff; }
