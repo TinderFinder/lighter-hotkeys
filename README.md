@@ -102,7 +102,7 @@ Dans l'overlay, ouvre **⚙ Réglages** :
 Clique **Enregistrer et connecter**. Si tout est bon :
 - « **Prêt.** » s'affiche en bas ;
 - le prix bouge ;
-- « Dispo » montre ton capital ;
+- « Capital » montre ton capital total (avant le trade) ; pendant un trade, le gain en $ s'affiche à côté et « Si clôture » donne ton capital si tu fermais maintenant ;
 - la ligne réseau indique « mainnet · connecté ».
 
 La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`). Elle n'est envoyée nulle part : l'extension s'en sert seulement pour signer les ordres sur ton PC.

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-12",
+    "notes": [
+      "« Capital » affiche ton capital total (avant le trade) à la place du solde dispo, qui baissait pendant un trade.",
+      "Pendant un trade : le gain en $ à côté, et « Si clôture » = ton capital si tu fermais tout de suite."
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-12",
     "notes": [

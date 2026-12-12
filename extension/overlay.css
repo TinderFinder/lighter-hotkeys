@@ -58,7 +58,8 @@ body.win .small, body.lose .small { color: #b4b8bf; }
 #acct > * { white-space: nowrap; }
 #avail { color: #e6e8eb; font-variant-numeric: tabular-nums; }
 #pnl { font: 600 .92rem/1 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-#pnl.up { color: #2fbf71; } #pnl.down { color: #ff4d4f; }
+#pnl.up, #final.up { color: #2fbf71; } #pnl.down, #final.down { color: #ff4d4f; }
+#final { flex-basis: 100%; text-align: right; font-weight: 600; }
 
 #quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .6rem; }
 .q { display: flex; flex-direction: column; gap: .23rem; min-width: 0; }

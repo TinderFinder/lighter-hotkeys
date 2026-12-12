@@ -53,12 +53,16 @@ function render() {
   $('trade').textContent = mid && gap > 0 ? `SL à ±${gap.toFixed(2)} $ du prix` : 'SL —';
   for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
 
-  $('avail').textContent = lighter ? available.toFixed(2) + ' $' : '—';
+  const cap = capital(); // total capital, not counting the open trade's gain
+  $('avail').textContent = Number.isFinite(cap) ? cap.toFixed(2) + ' $' : '—';
   const pos = market && positions[market.marketId];
   const pnl = pos && tick && positionPnl({ sign: pos.sign, size: Math.abs(+pos.position), entry: +pos.avg_entry_price, bid: tick.bid, ask: tick.ask, leverage: cfg.leverage });
   const sg = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
   $('pnl').textContent = pnl ? `${pos.sign > 0 ? 'L' : 'S'} ${sg(pnl.usd)} $ (${sg(pnl.pct)} %)` : 'pas de position';
   $('pnl').className = 'small' + (pnl ? (pnl.usd >= 0 ? ' up' : ' down') : '');
+  // capital if the trade were closed right now = capital + live gain
+  $('final').hidden = !(pnl && Number.isFinite(cap));
+  if (!$('final').hidden) { $('final').textContent = `Si clôture : ${(cap + pnl.usd).toFixed(2)} $`; $('final').className = 'small ' + (pnl.usd >= 0 ? 'up' : 'down'); }
   // background image: winning / losing trade, plain dark without a position
   document.body.classList.toggle('win', !!pnl && pnl.usd > 0);
   document.body.classList.toggle('lose', !!pnl && pnl.usd < 0);
