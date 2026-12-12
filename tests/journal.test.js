@@ -77,3 +77,10 @@ test('a session left running all night ends at its last trade, result unchanged'
   const running = { start: t0, startCap: 100 };
   assert.equal(trimIdle(running, [], trades), running);
 });
+
+test('total trading time adds up every session, the running one until now', async () => {
+  const { tradingTime } = await import('../extension/journal-core.js');
+  const H = 3600e3;
+  assert.equal(tradingTime([{ start: 0, end: 2 * H }, { start: 5 * H, end: 5.5 * H }, { start: 10 * H }], 11 * H), 3.5 * H);
+  assert.equal(tradingTime([]), 0);
+});

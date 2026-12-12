@@ -44,6 +44,11 @@ export function trimIdle(s, flows, trades, idle = IDLE_MS) {
   return s.end - last > idle ? { ...s, end: last, idleCut: true } : s;
 }
 
+// Time spent trading: all session durations added up (a running session counts until now).
+export function tradingTime(sessions, now = Date.now()) {
+  return sessions.reduce((a, s) => a + Math.max(0, (s.end ?? now) - s.start), 0);
+}
+
 export function sessionSummary(s, flows, trades, { now = Date.now(), capNow } = {}) {
   const end = s.end ?? now;
   const endCap = s.endCap ?? capNow;
@@ -147,7 +152,7 @@ export function workbookSheets({ sessions, flows, trades }, year) {
         ...calRows, [{ v: `Total ${year}`, s: 'head' }, ...Array(31).fill(null), { v: yearTotal, s: 'total' }, months.reduce((a, m) => a + m.trades, 0)]] },
     { name: 'Sessions', cols: [11, 7, 7, 10, 11, 10, 10, 11, 11, 10, 8, 11, 10, 10],
       rows: [head('Date', 'Début', 'Fin', 'Durée (min)', 'Capital départ', 'Dépôts', 'Retraits', 'Capital fin', 'Résultat $', 'Résultat %', 'Trades', '% gagnants', 'Meilleur', 'Pire'),
-        ...sessionRows, ...(sums.length ? [['Total', null, null, null, null, null, null, null, { v: total, s: 'total' }]] : [])] },
+        ...sessionRows, ...(sums.length ? [['Total', null, null, minutes(tradingTime(sessions)), null, null, null, null, { v: total, s: 'total' }]] : [])] },
     { name: `Jours ${year}`, cols: [12, 11, 8, 9, 9], rows: [head('Jour', 'PnL $', 'Trades', 'Gagnants', 'Perdants'), ...dayRows] },
     { name: 'Trades', cols: [11, 8, 8, 10, 8, 7, 9, 10, 9, 7, 10, 9],
       rows: [head('Date', 'Ouverture', 'Clôture', 'Durée (min)', 'Marché', 'Sens', 'Taille', 'Prix entrée', 'Mise $', 'Levier', 'PnL $', 'PnL %'), ...tradeRows] },

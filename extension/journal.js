@@ -1,4 +1,4 @@
-import { sessionSummary, dailyTotals, monthTotals, dayKey, monthName, workbookSheets } from './journal-core.js';
+import { sessionSummary, tradingTime, dailyTotals, monthTotals, dayKey, monthName, workbookSheets } from './journal-core.js';
 import { formatDuration } from './trades.js';
 import { makeXlsx } from './xlsx.js';
 
@@ -43,9 +43,11 @@ function renderKpis(days) {
     kpi('Ce mois-ci', thisMonth === null ? '—' : money(thisMonth), cls(thisMonth)),
     kpi('Trades', String(tradesY.length)),
     kpi('% gagnants', tradesY.length ? Math.round((wins / tradesY.length) * 100) + ' %' : '—'),
-    kpi('Meilleur jour', dayVals.length ? money(Math.max(...dayVals)) : '—', 'up'),
-    kpi('Pire jour', dayVals.length ? money(Math.min(...dayVals)) : '—', 'down'),
+    kpi('Meilleur jour', dayVals.length ? money(Math.max(...dayVals)) : '—', dayVals.length ? cls(Math.max(...dayVals)) : ''),
+    kpi('Pire jour', dayVals.length ? money(Math.min(...dayVals)) : '—', dayVals.length ? cls(Math.min(...dayVals)) : ''),
     kpi('Sessions', String(sessY.length) + (data.session ? ' + 1 en cours' : '')),
+    kpi(`Temps de trading ${year}`, formatDuration(tradingTime([...sessY, ...(data.session && new Date(data.session.start).getFullYear() === year ? [data.session] : [])]))),
+    kpi('Temps total', formatDuration(tradingTime([...data.sessions, ...(data.session ? [data.session] : [])]))),
   );
 }
 
