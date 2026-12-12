@@ -120,20 +120,12 @@
   // The Lighter chart (TradingView) lives in a same-origin iframe: once you click it, keys go there,
   // not to this page. Listen inside every same-origin frame too; re-checked because the chart is rebuilt
   // when you change market.
-  // someone is here: remembered so a forgotten session can be ended after 30 min idle (see overlay.js)
-  let lastPing = 0;
-  const onActivity = () => {
-    if (document.visibilityState !== 'visible' || Date.now() - lastPing < 20000) return;
-    lastPing = Date.now();
-    try { chrome.storage.local.set({ lastActive: lastPing }); } catch { /* extension reloaded */ }
-  };
   const hooked = new WeakSet();
   const hook = (doc) => {
     if (!doc || hooked.has(doc)) return;
     hooked.add(doc);
     doc.addEventListener('keydown', onKey, true);
     doc.addEventListener('keyup', onKeyUp, true);
-    for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) doc.addEventListener(ev, onActivity, { capture: true, passive: true });
   };
   const hookFrames = (doc) => {
     hook(doc);

@@ -137,7 +137,7 @@ La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`
 
 La ligne « SL à ±… $ du prix » montre où tomberait le SL à cet instant.
 
-**Sessions de trading** : clique **▶ Démarrer une session** avant de trader. L'overlay note ton capital de départ et affiche en direct la durée, le résultat et le nombre de trades. **■ Terminer la session** la range dans le journal (il faut d'abord fermer ta position). Oubliée (endormi, absent, PC éteint ou en veille) ? Après **30 min sans activité** sur la page Lighter et sans position ouverte, la session se termine toute seule et est **coupée au dernier trade** : le temps d'inactivité ne compte pas. Les sessions déjà rangées qui ont duré plus de 30 min après leur dernier trade sont recoupées de la même façon (le résultat ne change pas).
+**Sessions de trading** : automatiques. Une session **démarre toute seule à ton premier trade** (capital noté juste avant) et **se termine toute seule après 30 min sans trade et sans position ouverte**, coupée à la clôture de ton dernier trade : le temps passé ailleurs ne compte pas, et un trade d'une heure ne coupe jamais la session. Ça marche aussi si tu fermes Lighter ou éteins le PC : la session est rangée au retour. Les boutons **▶ Démarrer** / **■ Terminer** restent là pour forcer à la main. Une session sans aucun trade n'est pas gardée.
 - Résultat d'une session = capital de fin − capital de départ − dépôts + retraits. Ajouter ou retirer de l'argent ne compte donc jamais comme gain ou perte.
 - Les dépôts et retraits sont détectés tout seuls quand aucune position n'est ouverte et que l'overlay est ouvert. Un dépôt fait pendant un trade ou pendant que Lighter est fermé n'est pas détecté.
 

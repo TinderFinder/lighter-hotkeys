@@ -115,6 +115,7 @@ chrome.storage.onChanged.addListener((c) => { if (c.trades) { journal = c.trades
 function journalPositions(p) {
   const closed = onPositions(openTrades, p, { now: Date.now(), collateral: Number.isFinite(collateral) ? collateral : available });
   chrome.storage.local.set({ openTrades });
+  autoStart();
   if (!closed.length) return;
   lastCloseAt = Date.now();
   // collateral is updated by Lighter right after the close: read it a moment later
@@ -185,52 +186,67 @@ $('sessBtn').addEventListener('click', async () => {
   renderSession();
 });
 
-async function endSession({ end, idleCut = false }) {
-  const done = { ...session, end, endCap: capital(), ...(idleCut && { idleCut }) };
+async function endSession({ end, endCap = capital(), idleCut = false }) {
+  const done = { ...session, end, endCap, ...(idleCut && { idleCut }) };
   const sum = sessionSummary(done, flows, journal);
-  sessions = [...sessions, done];
   session = null;
+  if (!sum.trades && idleCut) { // nothing traded: nothing worth keeping
+    await chrome.storage.local.set({ session: null });
+    say('Session sans trade fermée (30 min sans activité).', '');
+    return renderSession();
+  }
+  sessions = [...sessions, done];
   await chrome.storage.local.set({ sessions, session: null });
-  const res = `${sum.result === null ? '—' : (sum.result >= 0 ? '+' : '−') + Math.abs(sum.result).toFixed(2) + ' $'} · ${sum.trades} trades`;
+  const res = `${sum.result === null ? '—' : (sum.result >= 0 ? '+' : '−') + Math.abs(sum.result).toFixed(2) + ' $'} · ${sum.trades} trade${sum.trades > 1 ? 's' : ''}`;
   say(idleCut
-    ? `Session terminée automatiquement (30 min sans activité), arrêtée au dernier trade (${new Date(end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}) : ${res}.`
+    ? `Session terminée (30 min sans trade), arrêtée au dernier trade de ${new Date(end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : ${res}.`
     : `Session rangée : ${res}. Voir 📒 Journal.`, 'okmsg');
   renderSession();
 }
 
-// ---------- auto end: 30 min with nobody there (asleep, away, computer off or in sleep mode) ----------
-// lastActive = last mouse / key / scroll on the visible Lighter page (content.js) or in this overlay.
-let { lastActive = 0 } = await chrome.storage.local.get('lastActive');
-chrome.storage.onChanged.addListener((c) => { if (c.lastActive) lastActive = c.lastActive.newValue || 0; });
-const markActive = () => { if (Date.now() - lastActive > 20000) { lastActive = Date.now(); chrome.storage.local.set({ lastActive }); } };
-for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(ev, markActive, { capture: true, passive: true });
+// ---------- automatic sessions ----------
+// Start: the first trade opened with no session running (start = its opening, capital = just before it).
+async function autoStart() {
+  if (session) return;
+  const first = Object.values(openTrades).filter((t) => Number.isFinite(t.before)).sort((a, b) => a.openedAt - b.openedAt)[0];
+  if (!first) return;
+  const { session: other } = await chrome.storage.local.get('session'); // another Lighter tab may have just started it
+  if (other) { session = other; return renderSession(); }
+  session = { start: first.openedAt, startCap: first.before, auto: true };
+  await chrome.storage.local.set({ session });
+  say(`Session démarrée automatiquement au premier trade (${first.before.toFixed(2)} $).`, 'okmsg');
+  renderSession();
+}
+// End: no position open and no trade for 30 min (also after the PC was off or asleep). It is cut at the last trade,
+// with the capital right after that trade, so time spent away is not counted and a later deposit cannot skew it.
+// A long trade (1 h or more) never ends the session: the 30 min only start once it is closed.
+const bootAt = Date.now();
+async function autoEnd() {
+  if (!session) return;
+  if (Object.keys(openTrades).length || Object.values(positions).some((p) => Number(p.position))) return;
+  if (Date.now() - bootAt < 15000) return; // let the connection report open positions first
+  const end = lastEventAt(session, [], journal); // last trade: a deposit afterwards is not trading
+  if (Date.now() - end <= IDLE_MS) return;
+  const lastTrade = journal.find((t) => t.closedAt === end && t.pnl !== null && Number.isFinite(t.before));
+  const endCap = lastTrade ? lastTrade.before + lastTrade.pnl : capital();
+  if (!Number.isFinite(endCap)) return; // not connected yet
+  await endSession({ end, endCap, idleCut: true });
+}
+setInterval(autoEnd, 30000);
+setTimeout(autoEnd, 16000);
 
 // sessions already ended long after their last trade (e.g. left running all night): cut at the last trade
 {
   const fixed = sessions.map((s) => trimIdle(s, flows, journal));
   if (fixed.some((s, i) => s !== sessions[i])) { sessions = fixed; await chrome.storage.local.set({ sessions }); }
 }
-const bootAt = Date.now();
-// idle before this page was even opened (computer was off or asleep): decided now, before new mouse moves count
-let idleAtBoot = !!session && bootAt - Math.max(lastActive, lastEventAt(session, flows, journal)) > IDLE_MS;
-async function autoEnd() {
-  if (!session) return;
-  if (Object.keys(openTrades).length || Object.values(positions).some((p) => Number(p.position))) { markActive(); return; } // never with a position open
-  const last = lastEventAt(session, flows, journal);
-  if (!idleAtBoot && Date.now() - Math.max(lastActive, last) <= IDLE_MS) return;
-  if (!Number.isFinite(capital()) || Date.now() - bootAt < 15000) return; // wait for the connection (capital, open positions)
-  idleAtBoot = false;
-  await endSession({ end: last, idleCut: true });
-}
-setInterval(autoEnd, 30000);
-setTimeout(autoEnd, 16000);
 $('journalBtn').addEventListener('click', () => window.open(chrome.runtime.getURL('journal.html'), '_blank'));
 
 function renderSession() {
   $('sessBtn').textContent = session ? '■ Terminer la session' : '▶ Démarrer une session';
   $('sessBtn').classList.toggle('stop', !!session);
-  $('sessInfo').hidden = !session;
-  if (!session) return;
+  $('sessInfo').hidden = false;
+  if (!session) { $('sessInfo').textContent = 'La session démarre toute seule au premier trade.'; $('sessInfo').className = 'small'; return; }
   const s = sessionSummary(session, flows, journal, { capNow: capital() });
   const money = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) + ' $';
   const moves = s.deposits || s.withdrawals ? ` · dépôts ${money(s.deposits - s.withdrawals)}` : '';

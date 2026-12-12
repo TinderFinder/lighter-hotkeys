@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.0",
+    "date": "2026-12-12",
+    "notes": [
+      "Sessions automatiques : elles démarrent au premier trade et se terminent après 30 min sans trade ni position ouverte, coupées à la clôture du dernier trade.",
+      "Un trade long (1 h et plus) ne coupe jamais la session : les 30 min ne démarrent qu'après la clôture.",
+      "Un dépôt ou retrait fait après le dernier trade ne prolonge plus la session et ne fausse plus son résultat.",
+      "Une session sans aucun trade n'est pas gardée dans le journal. Les boutons Démarrer / Terminer restent disponibles pour forcer à la main."
+    ]
+  },
+  {
     "version": "1.3.0",
     "date": "2026-12-12",
     "notes": [
