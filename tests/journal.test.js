@@ -84,3 +84,12 @@ test('total trading time adds up every session, the running one until now', asyn
   assert.equal(tradingTime([{ start: 0, end: 2 * H }, { start: 5 * H, end: 5.5 * H }, { start: 10 * H }], 11 * H), 3.5 * H);
   assert.equal(tradingTime([]), 0);
 });
+
+test('limit / stop fills do not count in a session', async () => {
+  const { lastEventAt, sessionSummary } = await import('../extension/journal-core.js');
+  const H = 3600e3;
+  const trades = [{ closedAt: 1 * H, pnl: 1 }, { closedAt: 5 * H, pnl: 3, market: false }, { closedAt: 2 * H, pnl: -1, market: true }];
+  const s = { start: 0, startCap: 100 };
+  assert.equal(lastEventAt(s, [], trades), 2 * H);
+  assert.equal(sessionSummary({ ...s, end: 6 * H, endCap: 103 }, [], trades).trades, 2);
+});

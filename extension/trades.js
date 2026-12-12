@@ -33,7 +33,7 @@ export function onPositions(open, positions, { now, collateral }) {
 
 function close(t, now) {
   const margin = t.leverage ? (t.size * t.entry) / t.leverage : null;
-  return { symbol: t.symbol, side: t.side, size: t.size, entry: t.entry, leverage: t.leverage, margin, openedAt: t.openedAt, closedAt: now, before: t.before, pnl: null };
+  return { symbol: t.symbol, side: t.side, size: t.size, entry: t.entry, leverage: t.leverage, margin, openedAt: t.openedAt, closedAt: now, before: t.before, pnl: null, ...(t.market !== undefined && { market: t.market }) };
 }
 
 // Called with the collateral once it has been updated after the close.

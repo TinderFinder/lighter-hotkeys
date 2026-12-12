@@ -27,11 +27,11 @@ const inRange = (t, s, e) => t >= s && t <= e;
 // A session is cut after this long with nobody there (asleep, away, computer off).
 export const IDLE_MS = 30 * 60 * 1000;
 
-// Last thing that happened in a session: a trade closing or money moving (else its start).
+// Last thing that happened in a session: a market trade closing or money moving (else its start).
 export function lastEventAt(s, flows, trades) {
   const end = s.end ?? Infinity;
   let t = s.start;
-  for (const x of trades) if (inRange(x.closedAt, s.start, end)) t = Math.max(t, x.closedAt);
+  for (const x of trades) if (x.market !== false && inRange(x.closedAt, s.start, end)) t = Math.max(t, x.closedAt);
   for (const f of flows) if (inRange(f.at, s.start, end)) t = Math.max(t, f.at);
   return t;
 }
@@ -55,7 +55,7 @@ export function sessionSummary(s, flows, trades, { now = Date.now(), capNow } = 
   const fl = flows.filter((f) => inRange(f.at, s.start, end));
   const deposits = fl.filter((f) => f.amount > 0).reduce((a, f) => a + f.amount, 0);
   const withdrawals = -fl.filter((f) => f.amount < 0).reduce((a, f) => a + f.amount, 0);
-  const tr = trades.filter((t) => inRange(t.closedAt, s.start, end));
+  const tr = trades.filter((t) => t.market !== false && inRange(t.closedAt, s.start, end)); // limit / stop fills are not session trades
   const done = tr.filter((t) => t.pnl !== null && t.pnl !== undefined);
   const wins = done.filter((t) => t.pnl > 0).length;
   const result = Number.isFinite(endCap) && Number.isFinite(s.startCap) ? endCap - s.startCap - deposits + withdrawals : null;

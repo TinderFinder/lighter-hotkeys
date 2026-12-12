@@ -139,7 +139,7 @@
 
   // transactions sent by the Lighter UI (from page-hook.js)
   addEventListener('message', (e) => {
-    if (e.source === window && e.data?.src === 'lh-hook') send({ to: 'lh-overlay', type: 'uiTx', n: e.data.n });
+    if (e.source === window && e.data?.src === 'lh-hook') send({ to: 'lh-overlay', type: 'uiTx', n: e.data.n, market: e.data.market || [] });
   });
 
   // market from the URL (/trade/ETH); SPA navigation, checked locally, no network

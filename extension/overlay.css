@@ -170,3 +170,4 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 
 .keyPick { cursor: pointer; text-align: center; caret-color: transparent; }
 .keyPick.listening { border-color: #4d8dff; color: #8fb4ff; }
+.histRow.lim { opacity: .5; } /* opened by a limit / stop order: not part of a session */

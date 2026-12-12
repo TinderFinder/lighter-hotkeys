@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-12-12",
+    "notes": [
+      "Sessions : seuls les trades ouverts au marché comptent (touches L/S, ou ordre au marché / IOC passé dans Lighter).",
+      "Un ordre limite ou stop posé à l'avance ne démarre pas de session, ne la prolonge pas et ne l'empêche pas de se terminer quand il se déclenche.",
+      "Ces trades restent dans l'historique, en grisé (survol : « ordre limite / stop : hors session »)."
+    ]
+  },
+  {
     "version": "1.4.0",
     "date": "2026-12-12",
     "notes": [

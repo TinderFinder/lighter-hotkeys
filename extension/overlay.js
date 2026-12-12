@@ -112,8 +112,15 @@ let journal = (await chrome.storage.local.get('trades')).trades || [];
 const openTrades = (await chrome.storage.local.get('openTrades')).openTrades || {};
 chrome.storage.onChanged.addListener((c) => { if (c.trades) { journal = c.trades.newValue || []; renderHistory(); } });
 
+// Market orders sent in the last seconds, per market id (hotkeys here, or the Lighter UI via page-hook.js).
+// A position that opens right after one is a market trade; any other (a limit or stop order filling later) is
+// kept in the history but does not start, extend or count in a session.
+const marketIntent = {};
+const MARKET_FILL_MS = 20000;
 function journalPositions(p) {
-  const closed = onPositions(openTrades, p, { now: Date.now(), collateral: Number.isFinite(collateral) ? collateral : available });
+  const now = Date.now();
+  const closed = onPositions(openTrades, p, { now, collateral: Number.isFinite(collateral) ? collateral : available });
+  for (const [id, t] of Object.entries(openTrades)) if (t.market === undefined && t.openedAt === now) t.market = now - (marketIntent[id] || 0) < MARKET_FILL_MS;
   chrome.storage.local.set({ openTrades });
   autoStart();
   if (!closed.length) return;
@@ -133,9 +140,9 @@ function renderHistory() {
   const money = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) + ' $';
   const rows = last.map((t) => {
     const row = document.createElement('div');
-    row.className = 'histRow';
+    row.className = 'histRow' + (t.market === false ? ' lim' : '');
     const cell = (text, cls = '') => { const c = document.createElement('span'); c.textContent = text; if (cls) c.className = cls; row.append(c); };
-    row.title = `${t.symbol} ${t.side} ${t.size} @ ${t.entry} · fermé le ${new Date(t.closedAt).toLocaleString('fr-FR')}`;
+    row.title = `${t.symbol} ${t.side} ${t.size} @ ${t.entry} · fermé le ${new Date(t.closedAt).toLocaleString('fr-FR')}${t.market === false ? ' · ordre limite / stop : hors session' : ''}`;
     cell(t.side === 'long' ? 'L' : 'S', t.side);
     cell(t.margin !== null ? t.margin.toFixed(2) + ' $' : '—');
     cell(t.leverage ? t.leverage + 'x' : '—');
@@ -180,7 +187,7 @@ $('sessBtn').addEventListener('click', async () => {
     await chrome.storage.local.set({ session });
     say(`Session démarrée avec ${session.startCap.toFixed(2)} $.`, 'okmsg');
   } else {
-    if (Object.keys(openTrades).length) return say('Ferme ta position avant de terminer la session.', 'err');
+    if (Object.values(openTrades).some((t) => t.market !== false)) return say('Ferme ta position avant de terminer la session.', 'err');
     await endSession({ end: Date.now() });
   }
   renderSession();
@@ -208,7 +215,7 @@ async function endSession({ end, endCap = capital(), idleCut = false }) {
 // Start: the first trade opened with no session running (start = its opening, capital = just before it).
 async function autoStart() {
   if (session) return;
-  const first = Object.values(openTrades).filter((t) => Number.isFinite(t.before)).sort((a, b) => a.openedAt - b.openedAt)[0];
+  const first = Object.values(openTrades).filter((t) => t.market !== false && Number.isFinite(t.before)).sort((a, b) => a.openedAt - b.openedAt)[0];
   if (!first) return;
   const { session: other } = await chrome.storage.local.get('session'); // another Lighter tab may have just started it
   if (other) { session = other; return renderSession(); }
@@ -223,11 +230,11 @@ async function autoStart() {
 const bootAt = Date.now();
 async function autoEnd() {
   if (!session) return;
-  if (Object.keys(openTrades).length || Object.values(positions).some((p) => Number(p.position))) return;
+  if (Object.values(openTrades).some((t) => t.market !== false)) return; // in a market trade: keep going, however long
   if (Date.now() - bootAt < 15000) return; // let the connection report open positions first
   const end = lastEventAt(session, [], journal); // last trade: a deposit afterwards is not trading
   if (Date.now() - end <= IDLE_MS) return;
-  const lastTrade = journal.find((t) => t.closedAt === end && t.pnl !== null && Number.isFinite(t.before));
+  const lastTrade = journal.find((t) => t.closedAt === end && t.market !== false && t.pnl !== null && Number.isFinite(t.before));
   const endCap = lastTrade ? lastTrade.before + lastTrade.pnl : capital();
   if (!Number.isFinite(endCap)) return; // not connected yet
   await endSession({ end, endCap, idleCut: true });
@@ -334,6 +341,7 @@ async function run(action) {
       if (size) return say('Position déjà ouverte : ferme-la d\'abord.', 'err');
       const o = computeOrder({ side: action, bid: tick.bid, ask: tick.ask, balance: available, leverage: cfg.leverage, sizePct: cfg.sizePct, slMode: cfg.slMode, slValue: cfg.slValue, sizeDecimals: market.sizeDecimals, priceDecimals: market.priceDecimals, minBase: market.minBase });
       if (!o.ok) return say('Refusé : ' + o.reason, 'err');
+      marketIntent[market.marketId] = Date.now();
       await lighter.openWithSl({ isAsk: action === 'short' ? 1 : 0, ...o });
       const p = 10 ** market.priceDecimals;
       say(`${action.toUpperCase()} ${o.baseAmount / 10 ** market.sizeDecimals} @~${o.price / p} · SL ${o.slTrigger / p}`, 'okmsg');
@@ -347,7 +355,7 @@ async function run(action) {
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.to !== 'lh-overlay' || (myTab && sender.tab?.id !== myTab.id)) return;
   if (msg.type === 'key') msg.action === 'history' ? histKey(msg.up) : act(msg.action);
-  else if (msg.type === 'uiTx') countAction(msg.n);
+  else if (msg.type === 'uiTx') { countAction(msg.n); for (const id of msg.market || []) marketIntent[id] = Date.now(); }
   else if (msg.type === 'market') { symbol = msg.symbol; if (lighter) { tick = null; market = symbol ? lighter.setMarket(symbol) : null; } }
 });
 
