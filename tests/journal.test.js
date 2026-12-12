@@ -93,3 +93,20 @@ test('limit / stop fills do not count in a session', async () => {
   assert.equal(lastEventAt(s, [], trades), 2 * H);
   assert.equal(sessionSummary({ ...s, end: 6 * H, endCap: 103 }, [], trades).trades, 2);
 });
+
+test('timeInTrade adds trade durations, overlaps counted once; monthTradeTime splits by closing month', async () => {
+  const { timeInTrade, monthTradeTime } = await import('../extension/journal-core.js');
+  const M = 60000;
+  const t0 = new Date(2026, 2, 10, 12).getTime(); // March
+  const trades = [
+    { openedAt: t0, closedAt: t0 + 10 * M },
+    { openedAt: t0 + 5 * M, closedAt: t0 + 20 * M }, // overlaps the first: +10 min only
+    { openedAt: t0 + 30 * M, closedAt: t0 + 35 * M },
+    { openedAt: t0 + 40 * M, closedAt: t0 + 45 * M - 1 * M }, // inside nothing: +4
+  ];
+  assert.equal(timeInTrade(trades), (20 + 5 + 4) * M);
+  assert.equal(timeInTrade([]), 0);
+  const apr = new Date(2026, 3, 2, 9).getTime();
+  const m = monthTradeTime([...trades, { openedAt: apr, closedAt: apr + 7 * M }], 2026);
+  assert.equal(m[2], 29 * M); assert.equal(m[3], 7 * M); assert.equal(m[0], 0);
+});

@@ -1,4 +1,4 @@
-import { sessionSummary, tradingTime, dailyTotals, monthTotals, dayKey, monthName, workbookSheets } from './journal-core.js';
+import { sessionSummary, tradingTime, timeInTrade, monthTradeTime, dailyTotals, monthTotals, dayKey, monthName, workbookSheets } from './journal-core.js';
 import { formatDuration } from './trades.js';
 import { makeXlsx } from './xlsx.js';
 
@@ -48,11 +48,14 @@ function renderKpis(days) {
     kpi('Sessions', String(sessY.length) + (data.session ? ' + 1 en cours' : '')),
     kpi(`Temps de trading ${year}`, formatDuration(tradingTime([...sessY, ...(data.session && new Date(data.session.start).getFullYear() === year ? [data.session] : [])]))),
     kpi('Temps total', formatDuration(tradingTime([...data.sessions, ...(data.session ? [data.session] : [])]))),
+    kpi(`Temps en trade ${year}`, formatDuration(timeInTrade(data.trades.filter((t) => new Date(t.closedAt).getFullYear() === year)))),
+    kpi('Temps en trade total', formatDuration(timeInTrade(data.trades))),
   );
 }
 
 function renderCalendar(days) {
   const months = monthTotals(days, year);
+  const inTrade = monthTradeTime(data.trades, year);
   const max = Math.max(0.01, ...Object.entries(days).filter(([k]) => k.startsWith(year + '-')).map(([, d]) => Math.abs(d.pnl)));
   const today = dayKey(Date.now());
   const cards = months.map((mt, m) => {
@@ -60,6 +63,7 @@ function renderCalendar(days) {
     card.append(el('div', { className: 'mhead' },
       el('b', { textContent: monthName(m) }, el('small', { textContent: mt.trades ? `${mt.trades} trade${mt.trades > 1 ? 's' : ''}` : '' })),
       el('span', { className: 'num ' + cls(mt.pnl), textContent: mt.trades ? money(mt.pnl) : '' })));
+    if (mt.trades) card.append(el('div', { className: 'mtime', textContent: `⏱ ${formatDuration(inTrade[m])} en trade` }));
     const grid = el('div', { className: 'days' });
     for (const d of ['L', 'M', 'M', 'J', 'V', 'S', 'D']) grid.append(el('div', { className: 'dow', textContent: d }));
     const first = (new Date(year, m, 1).getDay() + 6) % 7; // Monday first

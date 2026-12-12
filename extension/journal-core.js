@@ -49,6 +49,23 @@ export function tradingTime(sessions, now = Date.now()) {
   return sessions.reduce((a, s) => a + Math.max(0, (s.end ?? now) - s.start), 0);
 }
 
+// Time spent in a position: trade durations added up, overlaps (two markets at once) counted once.
+export function timeInTrade(trades) {
+  const iv = trades.filter((t) => t.closedAt > t.openedAt).map((t) => [t.openedAt, t.closedAt]).sort((a, b) => a[0] - b[0]);
+  let total = 0, end = -Infinity;
+  for (const [a, b] of iv) {
+    if (b <= end) continue;
+    total += b - Math.max(a, end);
+    end = b;
+  }
+  return total;
+}
+
+// Time in trade per month of one year (index 0 = January), by closing date like the month totals.
+export function monthTradeTime(trades, year) {
+  return Array.from({ length: 12 }, (_, m) => timeInTrade(trades.filter((t) => { const d = new Date(t.closedAt); return d.getFullYear() === year && d.getMonth() === m; })));
+}
+
 export function sessionSummary(s, flows, trades, { now = Date.now(), capNow } = {}) {
   const end = s.end ?? now;
   const endCap = s.endCap ?? capNow;
@@ -130,13 +147,14 @@ export function workbookSheets({ sessions, flows, trades }, year) {
 
   const days = dailyTotals(trades);
   const months = monthTotals(days, year);
+  const inTrade = monthTradeTime(trades, year);
   const calRows = MONTHS.map((name, m) => {
     const row = [{ v: name, s: 'head' }];
     for (let d = 1; d <= 31; d++) {
       const k = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       row.push(d > new Date(year, m + 1, 0).getDate() ? null : pnlCell(days[k]?.pnl));
     }
-    row.push(months[m].trades ? pnlCell(months[m].pnl) : null, months[m].trades || null);
+    row.push(months[m].trades ? pnlCell(months[m].pnl) : null, months[m].trades || null, inTrade[m] ? minutes(inTrade[m]) : null);
     return row;
   });
   const yearTotal = months.reduce((a, m) => a + m.pnl, 0);
@@ -147,9 +165,9 @@ export function workbookSheets({ sessions, flows, trades }, year) {
   const flowRows = [...flows].sort((a, b) => a.at - b.at).map((f) => [fmtDate(f.at), fmtTime(f.at), f.amount > 0 ? 'Dépôt' : 'Retrait', { v: f.amount, s: 'money' }]);
 
   return [
-    { name: `Calendrier ${year}`, cols: [12, ...Array(31).fill(7), 11, 8],
-      rows: [[{ v: 'Mois', s: 'head' }, ...Array.from({ length: 31 }, (_, i) => ({ v: i + 1, s: 'head' })), ...head('Total', 'Trades')],
-        ...calRows, [{ v: `Total ${year}`, s: 'head' }, ...Array(31).fill(null), { v: yearTotal, s: 'total' }, months.reduce((a, m) => a + m.trades, 0)]] },
+    { name: `Calendrier ${year}`, cols: [12, ...Array(31).fill(7), 11, 8, 12],
+      rows: [[{ v: 'Mois', s: 'head' }, ...Array.from({ length: 31 }, (_, i) => ({ v: i + 1, s: 'head' })), ...head('Total', 'Trades', 'En trade (min)')],
+        ...calRows, [{ v: `Total ${year}`, s: 'head' }, ...Array(31).fill(null), { v: yearTotal, s: 'total' }, months.reduce((a, m) => a + m.trades, 0), minutes(inTrade.reduce((a, x) => a + x, 0))]] },
     { name: 'Sessions', cols: [11, 7, 7, 10, 11, 10, 10, 11, 11, 10, 8, 11, 10, 10],
       rows: [head('Date', 'Début', 'Fin', 'Durée (min)', 'Capital départ', 'Dépôts', 'Retraits', 'Capital fin', 'Résultat $', 'Résultat %', 'Trades', '% gagnants', 'Meilleur', 'Pire'),
         ...sessionRows, ...(sums.length ? [['Total', null, null, minutes(tradingTime(sessions)), null, null, null, null, { v: total, s: 'total' }]] : [])] },

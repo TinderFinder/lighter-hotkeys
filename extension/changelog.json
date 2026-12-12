@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-12",
+    "notes": [
+      "Journal : temps passé en trade (position ouverte), par mois sous chaque mois du calendrier, sur l'année et au total.",
+      "Deux positions ouvertes en même temps ne comptent qu'une fois.",
+      "Export Excel : colonne « En trade (min) » dans l'onglet Calendrier."
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-12",
     "notes": [
