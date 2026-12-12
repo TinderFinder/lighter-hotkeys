@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-12",
+    "notes": [
+      "Session oubliée (endormi, absent, PC éteint ou en veille) : après 30 min sans activité sur Lighter et sans position ouverte, elle se termine toute seule, coupée au dernier trade.",
+      "Les sessions déjà rangées qui ont continué plus de 30 min après leur dernier trade sont recoupées à ce trade. Le résultat ne change pas, seule la durée est corrigée."
+    ]
+  },
+  {
     "version": "1.1.1",
     "date": "2026-12-11",
     "notes": [

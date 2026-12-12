@@ -24,6 +24,26 @@ const inRange = (t, s, e) => t >= s && t <= e;
 
 // Summary of a session (s.end missing = still running, use `now` and `capNow`).
 // Result = capital at the end - capital at the start - deposits + withdrawals: money in or out is not a gain or a loss.
+// A session is cut after this long with nobody there (asleep, away, computer off).
+export const IDLE_MS = 30 * 60 * 1000;
+
+// Last thing that happened in a session: a trade closing or money moving (else its start).
+export function lastEventAt(s, flows, trades) {
+  const end = s.end ?? Infinity;
+  let t = s.start;
+  for (const x of trades) if (inRange(x.closedAt, s.start, end)) t = Math.max(t, x.closedAt);
+  for (const f of flows) if (inRange(f.at, s.start, end)) t = Math.max(t, f.at);
+  return t;
+}
+
+// A finished session left running long after its last trade ends at that trade: the idle time was not trading.
+// Capital does not move with no position open, so the result stays the same.
+export function trimIdle(s, flows, trades, idle = IDLE_MS) {
+  if (s.end === undefined || s.end === null) return s;
+  const last = lastEventAt(s, flows, trades);
+  return s.end - last > idle ? { ...s, end: last, idleCut: true } : s;
+}
+
 export function sessionSummary(s, flows, trades, { now = Date.now(), capNow } = {}) {
   const end = s.end ?? now;
   const endCap = s.endCap ?? capNow;

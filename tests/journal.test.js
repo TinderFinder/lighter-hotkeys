@@ -59,3 +59,21 @@ test('Excel sheets: calendar grid, sessions with total, trades', async () => {
   assert.equal(sheets[0].rows[2][30], null); // 30 February does not exist
   near(sheets[1].rows[1][8].v, 0.5);  // 11.5 - 10 - 1 deposit
 });
+
+test('a session left running all night ends at its last trade, result unchanged', async () => {
+  const { trimIdle, lastEventAt, sessionSummary, IDLE_MS } = await import('../extension/journal-core.js');
+  const H = 3600e3, t0 = Date.UTC(2026, 11, 11, 20);
+  const trades = [{ closedAt: t0 + 0.5 * H, pnl: 2 }, { closedAt: t0 + 1 * H, pnl: -1 }];
+  const night = { start: t0, end: t0 + 10 * H, startCap: 100, endCap: 101 };
+  const cut = trimIdle(night, [], trades);
+  assert.equal(cut.end, t0 + 1 * H);
+  assert.equal(cut.idleCut, true);
+  assert.equal(sessionSummary(cut, [], trades).result, sessionSummary(night, [], trades).result);
+  // a deposit after the last trade keeps the session open until then
+  assert.equal(lastEventAt(night, [{ at: t0 + 2 * H, amount: 50 }], trades), t0 + 2 * H);
+  // short pause: untouched; running session: untouched
+  const ok = { ...night, end: t0 + 1 * H + IDLE_MS - 1 };
+  assert.equal(trimIdle(ok, [], trades), ok);
+  const running = { start: t0, startCap: 100 };
+  assert.equal(trimIdle(running, [], trades), running);
+});

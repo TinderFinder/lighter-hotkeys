@@ -3,7 +3,7 @@ import { computeOrder, positionPnl, slGap } from './sizing.js';
 import { createLighter } from './lighter.js';
 import { cmpVersion, notesBetween } from './version.js';
 import { onPositions, settle, addTrades, formatDuration } from './trades.js';
-import { flowAmount, addFlow, sessionSummary } from './journal-core.js';
+import { flowAmount, addFlow, sessionSummary, IDLE_MS, lastEventAt, trimIdle } from './journal-core.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
@@ -180,15 +180,50 @@ $('sessBtn').addEventListener('click', async () => {
     say(`Session démarrée avec ${session.startCap.toFixed(2)} $.`, 'okmsg');
   } else {
     if (Object.keys(openTrades).length) return say('Ferme ta position avant de terminer la session.', 'err');
-    const done = { ...session, end: Date.now(), endCap: capital() };
-    const sum = sessionSummary(done, flows, journal);
-    sessions = [...sessions, done];
-    session = null;
-    await chrome.storage.local.set({ sessions, session: null });
-    say(`Session rangée : ${sum.result === null ? '—' : (sum.result >= 0 ? '+' : '−') + Math.abs(sum.result).toFixed(2) + ' $'} · ${sum.trades} trades. Voir 📒 Journal.`, 'okmsg');
+    await endSession({ end: Date.now() });
   }
   renderSession();
 });
+
+async function endSession({ end, idleCut = false }) {
+  const done = { ...session, end, endCap: capital(), ...(idleCut && { idleCut }) };
+  const sum = sessionSummary(done, flows, journal);
+  sessions = [...sessions, done];
+  session = null;
+  await chrome.storage.local.set({ sessions, session: null });
+  const res = `${sum.result === null ? '—' : (sum.result >= 0 ? '+' : '−') + Math.abs(sum.result).toFixed(2) + ' $'} · ${sum.trades} trades`;
+  say(idleCut
+    ? `Session terminée automatiquement (30 min sans activité), arrêtée au dernier trade (${new Date(end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}) : ${res}.`
+    : `Session rangée : ${res}. Voir 📒 Journal.`, 'okmsg');
+  renderSession();
+}
+
+// ---------- auto end: 30 min with nobody there (asleep, away, computer off or in sleep mode) ----------
+// lastActive = last mouse / key / scroll on the visible Lighter page (content.js) or in this overlay.
+let { lastActive = 0 } = await chrome.storage.local.get('lastActive');
+chrome.storage.onChanged.addListener((c) => { if (c.lastActive) lastActive = c.lastActive.newValue || 0; });
+const markActive = () => { if (Date.now() - lastActive > 20000) { lastActive = Date.now(); chrome.storage.local.set({ lastActive }); } };
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(ev, markActive, { capture: true, passive: true });
+
+// sessions already ended long after their last trade (e.g. left running all night): cut at the last trade
+{
+  const fixed = sessions.map((s) => trimIdle(s, flows, journal));
+  if (fixed.some((s, i) => s !== sessions[i])) { sessions = fixed; await chrome.storage.local.set({ sessions }); }
+}
+const bootAt = Date.now();
+// idle before this page was even opened (computer was off or asleep): decided now, before new mouse moves count
+let idleAtBoot = !!session && bootAt - Math.max(lastActive, lastEventAt(session, flows, journal)) > IDLE_MS;
+async function autoEnd() {
+  if (!session) return;
+  if (Object.keys(openTrades).length || Object.values(positions).some((p) => Number(p.position))) { markActive(); return; } // never with a position open
+  const last = lastEventAt(session, flows, journal);
+  if (!idleAtBoot && Date.now() - Math.max(lastActive, last) <= IDLE_MS) return;
+  if (!Number.isFinite(capital()) || Date.now() - bootAt < 15000) return; // wait for the connection (capital, open positions)
+  idleAtBoot = false;
+  await endSession({ end: last, idleCut: true });
+}
+setInterval(autoEnd, 30000);
+setTimeout(autoEnd, 16000);
 $('journalBtn').addEventListener('click', () => window.open(chrome.runtime.getURL('journal.html'), '_blank'));
 
 function renderSession() {
