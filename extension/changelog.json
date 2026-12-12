@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.7.0",
+    "date": "2026-12-12",
+    "notes": [
+      "Nouvelle touche Reverse (R par défaut, modifiable dans ⚙) : ferme la position et ouvre le sens inverse. Sa touche s'allume comme L / S / C.",
+      "Nouveau rang « Reverse » sous les réglages : mise, levier et stop loss propres au trade reverse.",
+      "Le % de gain affiché utilise le levier réel de la position."
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-12",
     "notes": [

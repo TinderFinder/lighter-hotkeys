@@ -97,7 +97,7 @@ Dans l'overlay, ouvre **⚙ Réglages** :
 | Index du compte | le nombre trouvé à l'étape 2 |
 | Index clé API | l'index choisi à l'étape 3 (ex. `4`) |
 | Clé privée API | colle la clé privée de l'étape 3 |
-| Touches long / short / close | par défaut `L`, `S`, `C` |
+| Touches long / short / close / reverse | par défaut `L`, `S`, `C`, `R` |
 
 Clique **Enregistrer et connecter**. Si tout est bon :
 - « **Prêt.** » s'affiche en bas ;
@@ -124,6 +124,7 @@ La clé privée reste **uniquement dans ton navigateur** (`chrome.storage.local`
 - **L** : long au marché, avec le stop loss posé dans le même ordre (1 action).
 - **S** : short au marché, avec le stop loss (1 action).
 - **C** : ferme toute la position au marché (1 action). Lighter annule le stop loss automatiquement.
+- **R** : reverse. Ferme la position et ouvre aussitôt le sens inverse, avec **ses propres réglages** (rang « Reverse » : mise, levier, stop loss). 2 actions, 3 si le levier du reverse diffère de celui chez Lighter. Le trade suivant en L/S remet ton levier normal (1 action de plus).
 - Les touches marchent partout sur la page Lighter, même après un clic sur le graphique, sauf pendant que tu écris dans un champ texte.
 - Elles sont refusées si une position est déjà ouverte sur le marché (pour éviter de doubler par erreur), si le prix n'est pas à jour, ou si le capital est trop faible.
 

@@ -37,10 +37,10 @@ body.win .small, body.lose .small { color: #b4b8bf; }
 #msg.okmsg { color: #2fbf71; }
 
 /* keycaps: light up on press, pulse while sending, then flash green (accepted) or red (refused) */
-#keycaps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-top: .6rem; }
+#keycaps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-top: .6rem; }
 .cap { --c: #2b6cff; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .4rem 0 .3rem; border-radius: .55rem;
   background: rgba(29,32,39,.88); border: 1px solid #2b3038; box-shadow: 0 .23rem 0 #0b0c0f; transition: transform .08s, box-shadow .08s, background .15s, border-color .15s; }
-.cap.long { --c: #2fbf71; } .cap.short { --c: #ff4d4f; } .cap.close { --c: #4d8dff; }
+.cap.long { --c: #2fbf71; } .cap.short { --c: #ff4d4f; } .cap.close { --c: #4d8dff; } .cap.reverse { --c: #f5a623; }
 .cap kbd { font: 700 1.23rem/1 ui-monospace, monospace; color: #e6e8eb; }
 .cap span { font: 600 .7rem/1 system-ui; letter-spacing: .08em; color: #8a8f98; }
 .cap.press, .cap.pending { transform: translateY(.23rem); box-shadow: 0 0 0 #0b0c0f, 0 0 1.1rem var(--c); border-color: var(--c);
@@ -61,7 +61,7 @@ body.win .small, body.lose .small { color: #b4b8bf; }
 #pnl.up, #final.up { color: #2fbf71; } #pnl.down, #final.down { color: #ff4d4f; }
 #final { flex-basis: 100%; text-align: right; font-weight: 600; }
 
-#quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .6rem; }
+#quick, #quickRev { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .6rem; }
 .q { display: flex; flex-direction: column; gap: .23rem; min-width: 0; }
 .ql { font-size: .77rem; color: #8a8f98; text-transform: uppercase; letter-spacing: .06em; }
 .stepper { display: flex; height: 2rem; min-width: 0; }
@@ -161,14 +161,19 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 /* % of capital put in each trade */
 .q.wide { grid-column: 1 / -1; }
 .q.wide .ql { display: flex; gap: .4rem; align-items: baseline; }
-#sizePctLabel { color: #e6e8eb; font-size: .92rem; letter-spacing: 0; }
-#sizeInfo { margin-left: auto; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-#sizePct { -webkit-appearance: none; appearance: none; width: 100%; height: 1.3rem; margin: 0; padding: 0; background: transparent; border: 0; cursor: pointer;
+#sizePctLabel, #rSizePctLabel { color: #e6e8eb; font-size: .92rem; letter-spacing: 0; }
+#sizeInfo, #rSizeInfo { margin-left: auto; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+input.pct { -webkit-appearance: none; appearance: none; width: 100%; height: 1.3rem; margin: 0; padding: 0; background: transparent; border: 0; cursor: pointer;
   --p: 100%; }
-#sizePct::-webkit-slider-runnable-track { height: .35rem; border-radius: 1rem; background: linear-gradient(90deg, #2b6cff var(--p), #262a31 var(--p)); }
-#sizePct::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1rem; margin-top: -.33rem; border-radius: 50%; background: #e6e8eb; border: 2px solid #2b6cff; box-shadow: 0 0 0 3px rgba(43,108,255,.2); }
-#sizePct:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(77,141,255,.5); }
+input.pct::-webkit-slider-runnable-track { height: .35rem; border-radius: 1rem; background: linear-gradient(90deg, #2b6cff var(--p), #262a31 var(--p)); }
+input.pct::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1rem; margin-top: -.33rem; border-radius: 50%; background: #e6e8eb; border: 2px solid #2b6cff; box-shadow: 0 0 0 3px rgba(43,108,255,.2); }
+input.pct:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(77,141,255,.5); }
 
 .keyPick { cursor: pointer; text-align: center; caret-color: transparent; }
 .keyPick.listening { border-color: #4d8dff; color: #8fb4ff; }
 .histRow.lim { opacity: .5; } /* opened by a limit / stop order: not part of a session */
+
+/* reverse row: amber, separated from the main row */
+#quickRev { padding-top: .45rem; border-top: 1px solid #2b3038; }
+#quickRev .ql.rev { color: #f5a623; font-weight: 600; }
+.cap span { letter-spacing: .04em; }

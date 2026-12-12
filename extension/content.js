@@ -100,7 +100,7 @@
   const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
 
   // hotkeys
-  const DEF_KEYS = { long: 'l', short: 's', close: 'c', history: 'tab' };
+  const DEF_KEYS = { long: 'l', short: 's', close: 'c', reverse: 'r', history: 'tab' };
   let keys = DEF_KEYS;
   chrome.storage.local.get('keys').then((v) => { if (v.keys) keys = { ...DEF_KEYS, ...v.keys }; });
   chrome.storage.onChanged.addListener((c) => { if (c.keys) keys = { ...DEF_KEYS, ...c.keys.newValue }; });

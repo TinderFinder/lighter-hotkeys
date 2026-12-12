@@ -26,6 +26,7 @@
     <div class="cap long" id="cap-long"><kbd>L</kbd><span>LONG</span></div>
     <div class="cap short" id="cap-short"><kbd>S</kbd><span>SHORT</span></div>
     <div class="cap close" id="cap-close"><kbd>C</kbd><span>CLOSE</span></div>
+    <div class="cap reverse" id="cap-reverse"><kbd>R</kbd><span>REVERSE</span></div>
   </section>
   <section class="row" id="acct">
     <span class="small">Capital <b id="avail">—</b></span>
@@ -51,7 +52,29 @@
     </div>
     <div class="q wide">
       <span class="ql">Mise <b id="sizePctLabel">100 %</b> <span id="sizeInfo"></span></span>
-      <input id="sizePct" type="range" min="1" max="100" step="1" aria-label="Pourcentage du capital misé à chaque trade">
+      <input id="sizePct" class="pct" type="range" min="1" max="100" step="1" aria-label="Pourcentage du capital misé à chaque trade">
+    </div>
+  </section>
+  <section id="quickRev" aria-label="Paramètres du reverse">
+    <div class="q wide"><span class="ql rev">Reverse <span id="rSizeInfo"></span></span></div>
+    <div class="q">
+      <span class="ql">Levier</span>
+      <div class="stepper">
+        <button id="rLevDown" aria-label="Baisser le levier du reverse">−</button>
+        <input id="rLeverage" type="number" min="1" max="100" step="1" aria-label="Levier du reverse">
+        <button id="rLevUp" aria-label="Monter le levier du reverse">+</button>
+      </div>
+    </div>
+    <div class="q">
+      <span class="ql">Stop loss</span>
+      <div class="stepper">
+        <input id="rSlValue" type="number" min="0" step="0.1" aria-label="Valeur du SL du reverse">
+        <button id="rSlMode" class="mode" aria-label="Changer l'unité du SL du reverse">% cap</button>
+      </div>
+    </div>
+    <div class="q wide">
+      <span class="ql">Mise <b id="rSizePctLabel">100 %</b></span>
+      <input id="rSizePct" class="pct" type="range" min="1" max="100" step="1" aria-label="Pourcentage du capital misé au reverse">
     </div>
   </section>
   <p id="msg" class="small" role="status">Ouvre ⚙ pour configurer.</p>
@@ -79,6 +102,7 @@
     <label>Touche long <input id="keyLong" class="keyPick" readonly></label>
     <label>Touche short <input id="keyShort" class="keyPick" readonly></label>
     <label>Touche close <input id="keyClose" class="keyPick" readonly></label>
+    <label>Touche reverse <input id="keyRev" class="keyPick" readonly></label>
     <label>Touche historique <input id="keyHist" class="keyPick" readonly></label>
     <label>Historique : bascule <input id="histToggle" type="checkbox" title="Coché : un appui affiche, un autre cache. Décoché : l'historique s'affiche tant que la touche est maintenue."></label>
     <button id="save">Enregistrer et connecter</button>

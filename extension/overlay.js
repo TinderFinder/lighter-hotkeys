@@ -7,7 +7,9 @@ import { flowAmount, addFlow, sessionSummary, IDLE_MS, lastEventAt, trimIdle } f
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
 const $ = (id) => document.getElementById(id);
-const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, sizePct: 100, slMode: 'capitalPct', slValue: 1, histToggle: true, keys: { long: 'l', short: 's', close: 'c', history: 'tab' } };
+const CAPS = ['long', 'short', 'close', 'reverse'];
+const DEFAULTS = { network: 'testnet', accountIndex: '', apiKeyIndex: 4, privateKey: '', leverage: 50, sizePct: 100, slMode: 'capitalPct', slValue: 1, histToggle: true, keys: { long: 'l', short: 's', close: 'c', reverse: 'r', history: 'tab' },
+  rev: { leverage: 50, sizePct: 100, slMode: 'capitalPct', slValue: 1 } }; // rev: settings of the reverse trade
 
 let cfg = { ...DEFAULTS };
 let lighter = null, market = null, symbol = '';
@@ -50,13 +52,15 @@ function render() {
   const gap = slGap({ ref: mid, leverage: cfg.leverage, slMode: cfg.slMode, slValue: cfg.slValue, sizePct: cfg.sizePct });
   const stake = lighter ? available * cfg.sizePct / 100 : 0;
   $('sizeInfo').textContent = stake > 0 ? `${stake.toFixed(2)} $ → ${(stake * cfg.leverage).toFixed(0)} $ de position` : '';
+  const rStake = lighter && Number.isFinite(capital()) ? capital() * cfg.rev.sizePct / 100 : 0;
+  $('rSizeInfo').textContent = rStake > 0 ? `${rStake.toFixed(2)} $ → ${(rStake * cfg.rev.leverage).toFixed(0)} $` : '';
   $('trade').textContent = mid && gap > 0 ? `SL à ±${gap.toFixed(2)} $ du prix` : 'SL —';
-  for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
+  for (const a of CAPS) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
 
   const cap = capital(); // total capital, not counting the open trade's gain
   $('avail').textContent = Number.isFinite(cap) ? cap.toFixed(2) + ' $' : '—';
   const pos = market && positions[market.marketId];
-  const pnl = pos && tick && positionPnl({ sign: pos.sign, size: Math.abs(+pos.position), entry: +pos.avg_entry_price, bid: tick.bid, ask: tick.ask, leverage: cfg.leverage });
+  const pnl = pos && tick && positionPnl({ sign: pos.sign, size: Math.abs(+pos.position), entry: +pos.avg_entry_price, bid: tick.bid, ask: tick.ask, leverage: posLev(pos) });
   const sg = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
   $('pnl').textContent = pnl ? `${pos.sign > 0 ? 'L' : 'S'} ${sg(pnl.usd)} $ (${sg(pnl.pct)} %)` : 'pas de position';
   $('pnl').className = 'small' + (pnl ? (pnl.usd >= 0 ? ' up' : ' down') : '');
@@ -76,40 +80,59 @@ function fillForm() {
   fillQuick();
 }
 
-// ---------- quick trade settings (leverage, SL) ----------
+// ---------- quick trade settings: main row (cfg) and reverse row (cfg.rev, ids prefixed "r") ----------
+const ROWS = [['', () => cfg], ['r', () => cfg.rev]];
+const qid = (pre, id) => (pre ? pre + id[0].toUpperCase() + id.slice(1) : id);
 function fillQuick() {
-  $('leverage').value = cfg.leverage;
-  $('slValue').value = cfg.slValue;
-  $('sizePct').value = cfg.sizePct;
-  $('sizePctLabel').textContent = cfg.sizePct + ' %';
-  $('sizePct').style.setProperty('--p', cfg.sizePct + '%');
-  $('slMode').textContent = cfg.slMode === 'usd' ? '$' : '% cap';
-  $('slMode').title = cfg.slMode === 'usd' ? 'Écart en $ du prix (clic : % du capital)' : '% du capital perdu si touché (clic : écart en $)';
+  for (const [pre, get] of ROWS) {
+    const o = get(), q = (id) => $(qid(pre, id));
+    q('leverage').value = o.leverage;
+    q('slValue').value = o.slValue;
+    q('sizePct').value = o.sizePct;
+    q('sizePctLabel').textContent = o.sizePct + ' %';
+    q('sizePct').style.setProperty('--p', o.sizePct + '%');
+    q('slMode').textContent = o.slMode === 'usd' ? '$' : '% cap';
+    q('slMode').title = o.slMode === 'usd' ? 'Écart en $ du prix (clic : % du capital)' : '% du capital perdu si touché (clic : écart en $)';
+  }
 }
 const saveCfg = () => chrome.storage.local.set({ cfg });
 
-// Leverage goes to Lighter (1 action) only 1.5 s after the last change, so clicking +/− several times costs 1 action.
+// Leverage is a per-market setting on Lighter. levSent remembers what was sent, so an order only
+// re-sends it (1 action) when the reverse row used another one.
+const levSent = {};
+async function ensureLev(v) {
+  const id = market.marketId;
+  if ((levSent[id] ?? cfg.leverage) === v) return;
+  await lighter.updateLeverage(v);
+  levSent[id] = v;
+}
+// Main leverage goes to Lighter (1 action) only 1.5 s after the last change, so clicking +/− several times costs 1 action.
+// The reverse leverage is only stored: it is sent at reverse time.
 let levTimer = null;
-function setLeverage(v) {
+function setLeverage(pre, v) {
   v = Math.max(1, Math.min(100, Math.round(v) || 1));
-  cfg.leverage = v; fillQuick(); saveCfg();
+  ROWS.find((r) => r[0] === pre)[1]().leverage = v; fillQuick(); saveCfg();
+  if (pre) return;
   clearTimeout(levTimer);
   levTimer = setTimeout(async () => {
     if (!lighter || !market) return;
-    try { await lighter.updateLeverage(v); say(`Levier ${v} envoyé à Lighter (1 action).`, 'okmsg'); }
+    try { await lighter.updateLeverage(v); levSent[market.marketId] = v; say(`Levier ${v} envoyé à Lighter (1 action).`, 'okmsg'); }
     catch (e) { say('Levier refusé : ' + e.message, 'err'); }
   }, 1500);
 }
-$('levDown').addEventListener('click', () => setLeverage(cfg.leverage - 1));
-$('levUp').addEventListener('click', () => setLeverage(cfg.leverage + 1));
-$('leverage').addEventListener('change', (e) => setLeverage(Number(e.target.value)));
-$('slValue').addEventListener('change', (e) => { const v = Number(e.target.value); if (v > 0) { cfg.slValue = v; saveCfg(); } fillQuick(); });
-$('sizePct').addEventListener('input', (e) => { cfg.sizePct = Math.max(1, Math.min(100, Number(e.target.value) || 100)); fillQuick(); });
-$('sizePct').addEventListener('change', () => { saveCfg(); e_blur(); });
 const e_blur = () => document.activeElement?.blur(); // give the focus back so hotkeys keep working
-$('slMode').addEventListener('click', () => { cfg.slMode = cfg.slMode === 'usd' ? 'capitalPct' : 'usd'; saveCfg(); fillQuick(); });
-// Enter in a quick field validates and gives the focus back so hotkeys work again
-for (const id of ['leverage', 'slValue']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+for (const [pre, get] of ROWS) {
+  const q = (id) => $(qid(pre, id));
+  q('levDown').addEventListener('click', () => setLeverage(pre, get().leverage - 1));
+  q('levUp').addEventListener('click', () => setLeverage(pre, get().leverage + 1));
+  q('leverage').addEventListener('change', (e) => setLeverage(pre, Number(e.target.value)));
+  q('slValue').addEventListener('change', (e) => { const v = Number(e.target.value); if (v > 0) { get().slValue = v; saveCfg(); } fillQuick(); });
+  q('sizePct').addEventListener('input', (e) => { get().sizePct = Math.max(1, Math.min(100, Number(e.target.value) || 100)); fillQuick(); });
+  q('sizePct').addEventListener('change', () => { saveCfg(); e_blur(); });
+  q('slMode').addEventListener('click', () => { const o = get(); o.slMode = o.slMode === 'usd' ? 'capitalPct' : 'usd'; saveCfg(); fillQuick(); });
+  // Enter in a quick field validates and gives the focus back so hotkeys work again
+  for (const id of ['leverage', 'slValue']) q(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+}
 
 // ---------- last trades (recorded here, from positions + collateral: no extra request) ----------
 let journal = (await chrome.storage.local.get('trades')).trades || [];
@@ -172,7 +195,9 @@ chrome.storage.onChanged.addListener((c) => {
   if (c.sessions) sessions = c.sessions.newValue || [];
   if (c.flows) flows = c.flows.newValue || [];
 });
-const capital = () => (Number.isFinite(collateral) ? collateral : lighter ? available : NaN);
+// function declarations: render() (on a timer) may call them before this line runs
+function posLev(pos) { return +pos.initial_margin_fraction > 0 ? Math.round(100 / +pos.initial_margin_fraction) : cfg.leverage; }
+function capital() { return Number.isFinite(collateral) ? collateral : lighter ? available : NaN; }
 
 // Collateral moved with no position open: money came in or went out. Recorded, never counted as a gain or a loss.
 function checkFlow(prev, next) {
@@ -306,7 +331,7 @@ $('save').addEventListener('click', async () => {
     histToggle: $('histToggle').checked,
   };
   if (!(cfg.apiKeyIndex >= 4 && cfg.apiKeyIndex <= 254)) return say('Index clé API : 4 à 254.', 'err');
-  if (new Set(Object.values(cfg.keys)).size !== 4 || Object.values(cfg.keys).some((k) => !k)) return say('Quatre touches différentes requises.', 'err');
+  if (new Set(Object.values(cfg.keys)).size !== KEY_FIELDS.length || Object.values(cfg.keys).some((k) => !k)) return say('Les touches doivent être toutes différentes.', 'err');
   await chrome.storage.local.set({ cfg, keys: cfg.keys });
   $('settings').open = false;
   await connect();
@@ -334,17 +359,38 @@ async function run(action) {
   const size = pos ? Number(pos.position) : 0;
   busy = true;
   try {
-    if (action === 'close') {
-      if (!size) return say('Aucune position à fermer.', 'err');
+    const closeNow = () => {
       const isAsk = pos.sign > 0 ? 1 : 0;
       const scale = 10 ** market.priceDecimals;
       const worstPrice = isAsk ? Math.floor(tick.bid * 0.99 * scale) : Math.ceil(tick.ask * 1.01 * scale);
-      await lighter.closePosition({ isAsk, baseAmount: Math.round(size * 10 ** market.sizeDecimals), worstPrice });
+      return lighter.closePosition({ isAsk, baseAmount: Math.round(Math.abs(size) * 10 ** market.sizeDecimals), worstPrice });
+    };
+    if (action === 'close') {
+      if (!size) return say('Aucune position à fermer.', 'err');
+      await closeNow();
       say('Close envoyé.', 'okmsg');
+    } else if (action === 'reverse') {
+      // close, then open the other side with the reverse row's settings (stake, leverage, SL)
+      if (!size) return say('Aucune position à retourner.', 'err');
+      const side = pos.sign > 0 ? 'short' : 'long';
+      const r = cfg.rev;
+      const pnl = positionPnl({ sign: pos.sign, size: Math.abs(size), entry: +pos.avg_entry_price, bid: tick.bid, ask: tick.ask, leverage: posLev(pos) });
+      const after = capital() + (pnl ? pnl.usd : 0); // capital once this trade is closed
+      const o = computeOrder({ side, bid: tick.bid, ask: tick.ask, balance: after, leverage: r.leverage, sizePct: r.sizePct, slMode: r.slMode, slValue: r.slValue, sizeDecimals: market.sizeDecimals, priceDecimals: market.priceDecimals, minBase: market.minBase });
+      if (!o.ok) return say('Reverse refusé (position gardée) : ' + o.reason, 'err');
+      await closeNow();
+      try {
+        await ensureLev(r.leverage);
+        marketIntent[market.marketId] = Date.now();
+        await lighter.openWithSl({ isAsk: side === 'short' ? 1 : 0, ...o });
+      } catch (e) { return say('Position fermée, mais nouvelle position refusée : ' + e.message, 'err'); }
+      const p = 10 ** market.priceDecimals;
+      say(`REVERSE → ${side.toUpperCase()} ${o.baseAmount / 10 ** market.sizeDecimals} @~${o.price / p} · lev ${r.leverage} · SL ${o.slTrigger / p}`, 'okmsg');
     } else {
       if (size) return say('Position déjà ouverte : ferme-la d\'abord.', 'err');
       const o = computeOrder({ side: action, bid: tick.bid, ask: tick.ask, balance: available, leverage: cfg.leverage, sizePct: cfg.sizePct, slMode: cfg.slMode, slValue: cfg.slValue, sizeDecimals: market.sizeDecimals, priceDecimals: market.priceDecimals, minBase: market.minBase });
       if (!o.ok) return say('Refusé : ' + o.reason, 'err');
+      await ensureLev(cfg.leverage); // back to the main leverage after a reverse
       marketIntent[market.marketId] = Date.now();
       await lighter.openWithSl({ isAsk: action === 'short' ? 1 : 0, ...o });
       const p = 10 ** market.priceDecimals;
@@ -383,7 +429,7 @@ const ARROWS = { arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown:
 function keyName(k) { return k === ' ' ? 'Espace' : ARROWS[k] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1)); }
 
 // ---------- key fields: click, then press any key (Tab, Espace, F1, flèches…); Échap cancels ----------
-const KEY_FIELDS = [['long', 'keyLong'], ['short', 'keyShort'], ['close', 'keyClose'], ['history', 'keyHist']];
+const KEY_FIELDS = [['long', 'keyLong'], ['short', 'keyShort'], ['close', 'keyClose'], ['reverse', 'keyRev'], ['history', 'keyHist']];
 for (const [action, id] of KEY_FIELDS) {
   const el = $(id);
   el.addEventListener('focus', () => { el.classList.add('listening'); el.value = 'Appuie…'; });
@@ -398,7 +444,7 @@ for (const [action, id] of KEY_FIELDS) {
       el.dataset.key = k;
       cfg = { ...cfg, keys: { ...cfg.keys, [action]: k } };
       await chrome.storage.local.set({ cfg, keys: cfg.keys }); // saved right away, no reconnect needed
-      for (const a of ['long', 'short', 'close']) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
+      for (const a of CAPS) $('cap-' + a).firstElementChild.textContent = keyName(cfg.keys[a]);
       say(`Touche ${keyName(k)} enregistrée.`, 'okmsg');
     }
     el.blur();
@@ -513,7 +559,8 @@ $('updApply').addEventListener('click', () => {
 
 // ---------- start ----------
 cfg = { ...DEFAULTS, ...savedCfg };
-cfg.keys = { ...DEFAULTS.keys, ...cfg.keys }; // configs saved before the history key existed
+cfg.keys = { ...DEFAULTS.keys, ...cfg.keys }; // configs saved before the history / reverse keys existed
+cfg.rev = { ...DEFAULTS.rev, ...cfg.rev };
 fillForm();
 render();
 if (myTab) chrome.tabs.sendMessage(myTab.id, { type: 'hello' }).catch(() => {});
