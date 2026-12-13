@@ -277,6 +277,24 @@ setTimeout(autoEnd, 16000);
   if (fixed.some((s, i) => s !== sessions[i])) { sessions = fixed; await chrome.storage.local.set({ sessions }); }
 }
 $('journalBtn').addEventListener('click', () => window.open(chrome.runtime.getURL('journal.html'), '_blank'));
+$('profileBtn').addEventListener('click', () => window.open(chrome.runtime.getURL('profile.html'), '_blank'));
+
+// Live snapshot for the profile page (capital, unrealized PnL per market), written only when it changes.
+let liveJson = '';
+setInterval(() => {
+  if (!lighter) return;
+  const upnl = {};
+  for (const [id, p] of Object.entries(positions)) {
+    if (!Number(p.position)) continue;
+    let u = Number(p.unrealized_pnl);
+    if (market && Number(id) === market.marketId && tick) { const l = positionPnl({ sign: p.sign, size: Math.abs(+p.position), entry: +p.avg_entry_price, bid: tick.bid, ask: tick.ask, leverage: posLev(p) }); if (l) u = l.usd; }
+    if (Number.isFinite(u)) upnl[p.symbol || id] = Math.round(u * 100) / 100;
+  }
+  const cap = capital();
+  const live = { capital: Number.isFinite(cap) ? Math.round(cap * 100) / 100 : null, upnl };
+  const j = JSON.stringify(live);
+  if (j !== liveJson) { liveJson = j; chrome.storage.local.set({ live }); }
+}, 5000);
 
 function renderSession() {
   $('sessBtn').textContent = session ? '■ Terminer la session' : '▶ Démarrer une session';

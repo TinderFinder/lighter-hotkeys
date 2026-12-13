@@ -169,3 +169,4 @@ $('export').addEventListener('click', () => {
 });
 
 load();
+$('profile').addEventListener('click', () => window.open(chrome.runtime.getURL('profile.html'), '_blank'));

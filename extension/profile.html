@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Profil · Lighter Hotkeys</title>
+  <link rel="stylesheet" href="profile.css">
+  <script type="module" src="profile.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div class="who">
+        <div id="avatar" class="avatar" aria-hidden="true"></div>
+        <div>
+          <div class="nameRow">
+            <h1 id="name">—</h1>
+            <button id="editName" class="icon" title="Choisir un pseudo" aria-label="Choisir un pseudo">✎</button>
+            <input id="nameInput" maxlength="24" hidden aria-label="Pseudo">
+          </div>
+          <div class="idRow"><span id="acct">—</span><button id="copyId" class="icon sm" title="Copier l'index de compte" aria-label="Copier l'index de compte">⧉</button></div>
+          <div class="meta"><span id="age">—</span><span id="active" class="dot">—</span></div>
+          <div id="tags" class="tags"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="refresh" class="round" title="Actualiser" aria-label="Actualiser">↻</button>
+        <button id="journal" class="pill">📒 Journal</button>
+        <button id="share" class="round" title="Copier un résumé à partager" aria-label="Partager">⇪</button>
+      </div>
+    </header>
+
+    <section class="boxes">
+      <div><span>Capital</span><b id="bCapital">—</b></div>
+      <div><span>Positions ouvertes</span><b id="bPos">—</b></div>
+      <div><span>Trades au total</span><b id="bTrades">—</b></div>
+      <div><span>Niveau <i class="q" title="Monte avec le nombre de trades et le temps passé en trade.">?</i></span><b><span id="bars" class="bars"></span><span id="bLevel">—</span></b></div>
+    </section>
+
+    <nav class="tabsRow">
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="pnl" role="tab">PnL</button>
+        <button class="tab" data-tab="feed" role="tab">Activité</button>
+        <button class="tab" data-tab="positions" role="tab">Positions</button>
+      </div>
+      <div class="periods" role="group" aria-label="Période">
+        <button data-p="1">1J</button><button data-p="7">7J</button><button data-p="30" class="on">30J</button><button data-p="all">Tout</button><button data-p="custom">Perso</button>
+      </div>
+    </nav>
+    <div id="custom" class="custom" hidden>
+      <label>Du <input id="from" type="date"></label>
+      <label>au <input id="to" type="date"></label>
+    </div>
+
+    <div id="tab-pnl">
+      <section class="panel">
+        <div class="col">
+          <div class="split">
+            <div><span class="lbl"><em class="per"></em> PnL réalisé</span><div class="big"><b id="realized">—</b> <span id="roi" class="chip"></span></div></div>
+            <div class="right"><span class="lbl"><em class="per"></em> Winrate</span><div class="big"><b id="winrate">—</b></div></div>
+          </div>
+          <div class="kv"><span>PnL latent</span><b id="upnl">—</b></div>
+          <div class="calHead"><button id="calPrev" class="icon sm" aria-label="Mois précédent">‹</button><span id="calTitle"></span><button id="calNext" class="icon sm" aria-label="Mois suivant">›</button></div>
+          <div id="cal" class="cal"></div>
+        </div>
+
+        <div class="col">
+          <div class="split">
+            <div><span class="lbl"><em class="per"></em> Trades</span><div class="big"><b id="nTrades">—</b> <small><span id="nW" class="up"></span> / <span id="nL" class="down"></span></small></div></div>
+            <div class="right"><span class="lbl"><em class="per"></em> Volume</span><div class="big"><small><span id="vLong" class="up"></span> / <span id="vShort" class="down"></span></small> <b id="vol">—</b></div></div>
+          </div>
+          <div class="grid2">
+            <div class="kv"><span>Durée médiane (fermés)</span><b id="mHold">—</b></div>
+            <div class="kv"><span>Levier médian</span><b id="mLev">—</b></div>
+            <div class="kv"><span>Durée médiane (ouverts)</span><b id="mOpen">—</b></div>
+            <div class="kv"><span>Ordres limite</span><b id="nLim">—</b></div>
+            <div class="kv"><span>ROI médian</span><b id="mRoi">—</b></div>
+            <div class="kv"><span>Mise moy. long / short</span><b id="avgLS">—</b></div>
+            <div class="kv"><span>Meilleur trade</span><b id="best">—</b></div>
+          </div>
+          <div class="chartHead">
+            <div class="seg"><button data-c="pnl" class="on">PnL cumulé</button><button data-c="capital">Capital</button></div>
+          </div>
+          <div id="chart" class="chart"></div>
+        </div>
+
+        <div class="col">
+          <div class="secHead"><span class="lbl"><em class="per"></em> Distribution (<span id="distN">0</span> trades) <i class="q" title="Résultat de chaque trade en % de sa mise (marge).">?</i></span></div>
+          <div id="dist" class="dist"></div>
+          <div class="secHead"><span class="lbl"><em class="per"></em> Marchés (<span id="mkN">0</span>)</span></div>
+          <div id="markets" class="markets"></div>
+          <div class="secHead"><span class="warnTitle">Discipline</span></div>
+          <div id="risk" class="risk"></div>
+        </div>
+      </section>
+
+      <section class="tableWrap">
+        <table>
+          <thead><tr>
+            <th>Marché</th><th>PnL<br>ROI</th><th>PnL latent</th><th>Volume long<br>Volume short</th><th>Position</th>
+            <th>Premier trade</th><th>Dernier trade</th><th>Trades</th><th>Durée moy.</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="empty" hidden>Aucun trade sur cette période.</p>
+      </section>
+    </div>
+
+    <section id="tab-feed" class="tableWrap" hidden>
+      <table>
+        <thead><tr><th>Date</th><th>Marché</th><th>Sens</th><th>Mise</th><th>Levier</th><th>Durée</th><th>PnL</th><th>ROI</th></tr></thead>
+        <tbody id="feedRows"></tbody>
+      </table>
+    </section>
+
+    <section id="tab-positions" class="tableWrap" hidden>
+      <table>
+        <thead><tr><th>Marché</th><th>Sens</th><th>Taille</th><th>Prix d'entrée</th><th>Levier</th><th>Ouverte depuis</th><th>PnL latent</th></tr></thead>
+        <tbody id="posRows"></tbody>
+      </table>
+    </section>
+  </main>
+  <div id="tip" class="tip" hidden></div>
+</body>
+</html>

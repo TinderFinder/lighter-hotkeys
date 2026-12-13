@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.0.0",
+    "date": "2026-12-13",
+    "notes": [
+      "Nouvelle page Profil (bouton 👤 de l'overlay, ou dans le Journal) : ta carte de joueur avec pseudo, niveau, capital et style de trading.",
+      "Stats sur 1J / 7J / 30J / Tout / dates perso : PnL et ROI, winrate, PnL latent, volume long/short, durées médianes, levier et ROI médians, meilleur trade.",
+      "Graphique du PnL cumulé ou de la courbe du capital, calendrier du mois, répartition des trades par résultat, marchés les plus tradés, bloc Discipline.",
+      "Tableau par marché, onglets Activité et Positions ouvertes.",
+      "Le pseudo servira pour le classement (à venir)."
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-13",
     "notes": [

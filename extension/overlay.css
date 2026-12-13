@@ -141,7 +141,7 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 
 /* trading session */
 #session { margin: .7rem 0 0; padding-top: .55rem; border-top: 1px solid #262a31; }
-.sessBtns { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: .4rem; }
+.sessBtns { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) auto; gap: .4rem; }
 .sessBtns button { margin: 0; padding: .4rem .3rem; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sessBtn { background: #1f6f43; }
 #sessBtn.stop { background: #8a2b2d; }
