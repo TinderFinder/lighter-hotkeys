@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.9.0",
+    "date": "2026-12-13",
+    "notes": [
+      "Journal : plus long trade (marché et date) et durée moyenne d'un trade.",
+      "% gagnants : nombre de gagnants et de perdants en petit.",
+      "Chaque mois : % gagnants avec gagnants (G) et perdants (P).",
+      "Chaque jour : la perf en % du capital du début de journée, sous le gain en $.",
+      "Export Excel : colonne « PnL % capital » dans l'onglet Jours."
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-12",
     "notes": [

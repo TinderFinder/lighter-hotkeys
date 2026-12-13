@@ -34,15 +34,20 @@ function renderKpis(days) {
   const yearPnl = months.reduce((a, m) => a + m.pnl, 0);
   const tradesY = data.trades.filter((t) => new Date(t.closedAt).getFullYear() === year && t.pnl !== null);
   const wins = tradesY.filter((t) => t.pnl > 0).length;
+  const losses = tradesY.filter((t) => t.pnl < 0).length;
   const dayVals = Object.entries(days).filter(([k]) => k.startsWith(year + '-')).map(([, d]) => d.pnl);
   const thisMonth = new Date().getFullYear() === year ? months[new Date().getMonth()].pnl : null;
   const sessY = data.sessions.filter((s) => new Date(s.start).getFullYear() === year);
-  const kpi = (label, value, c = '') => el('div', { className: 'kpi' }, el('span', { textContent: label }), el('b', { className: c, textContent: value }));
+  const kpi = (label, value, c = '', sub = '') => el('div', { className: 'kpi' }, el('span', { textContent: label }), el('b', { className: c, textContent: value }), ...(sub ? [el('small', { textContent: sub })] : []));
+  const durs = tradesY.filter((t) => t.closedAt > t.openedAt).map((t) => t.closedAt - t.openedAt);
+  const longest = durs.length ? tradesY.find((t) => t.closedAt - t.openedAt === Math.max(...durs)) : null;
   $('kpis').replaceChildren(
     kpi(`Résultat ${year}`, money(yearPnl), cls(yearPnl)),
     kpi('Ce mois-ci', thisMonth === null ? '—' : money(thisMonth), cls(thisMonth)),
     kpi('Trades', String(tradesY.length)),
-    kpi('% gagnants', tradesY.length ? Math.round((wins / tradesY.length) * 100) + ' %' : '—'),
+    kpi('% gagnants', tradesY.length ? Math.round((wins / tradesY.length) * 100) + ' %' : '—', '', tradesY.length ? `${wins} gagnant${wins > 1 ? 's' : ''} · ${losses} perdant${losses > 1 ? 's' : ''}` : ''),
+    kpi('Plus long trade', longest ? formatDuration(longest.closedAt - longest.openedAt) : '—', '', longest ? `${longest.symbol} · ${fmtDate(longest.openedAt)}` : ''),
+    kpi('Durée moyenne', durs.length ? formatDuration(durs.reduce((a, x) => a + x, 0) / durs.length) : '—'),
     kpi('Meilleur jour', dayVals.length ? money(Math.max(...dayVals)) : '—', dayVals.length ? cls(Math.max(...dayVals)) : ''),
     kpi('Pire jour', dayVals.length ? money(Math.min(...dayVals)) : '—', dayVals.length ? cls(Math.min(...dayVals)) : ''),
     kpi('Sessions', String(sessY.length) + (data.session ? ' + 1 en cours' : '')),
@@ -63,7 +68,9 @@ function renderCalendar(days) {
     card.append(el('div', { className: 'mhead' },
       el('b', { textContent: monthName(m) }, el('small', { textContent: mt.trades ? `${mt.trades} trade${mt.trades > 1 ? 's' : ''}` : '' })),
       el('span', { className: 'num ' + cls(mt.pnl), textContent: mt.trades ? money(mt.pnl) : '' })));
-    if (mt.trades) card.append(el('div', { className: 'mtime', textContent: `⏱ ${formatDuration(inTrade[m])} en trade` }));
+    if (mt.trades) card.append(el('div', { className: 'mtime' },
+      el('span', { textContent: `⏱ ${formatDuration(inTrade[m])} en trade` }),
+      el('span', { textContent: `${Math.round((mt.wins / mt.trades) * 100)} % gagnants · ${mt.wins} G / ${mt.losses} P`, title: `${mt.wins} gagnant(s), ${mt.losses} perdant(s) sur ${mt.trades} trade(s)` })));
     const grid = el('div', { className: 'days' });
     for (const d of ['L', 'M', 'M', 'J', 'V', 'S', 'D']) grid.append(el('div', { className: 'dow', textContent: d }));
     const first = (new Date(year, m, 1).getDay() + 6) % 7; // Monday first
@@ -77,7 +84,9 @@ function renderCalendar(days) {
         const a = 0.25 + 0.75 * Math.min(1, Math.abs(info.pnl) / max);
         cell.style.background = info.pnl > 0 ? `rgba(46,204,113,${a})` : info.pnl < 0 ? `rgba(255,77,79,${a})` : '#3a3f48';
         cell.append(el('span', { className: 'p', textContent: (info.pnl >= 0 ? '+' : '−') + Math.abs(info.pnl).toFixed(2) }));
-        cell.title = `${info.trades} trade(s) · ${money(info.pnl)}`;
+        const pct = info.pct === null ? '' : (info.pct >= 0 ? '+' : '−') + Math.abs(info.pct).toFixed(1) + '%';
+        if (pct) cell.append(el('span', { className: 'pp', textContent: pct }));
+        cell.title = `${info.trades} trade(s) · ${money(info.pnl)}${pct ? ` · ${pct} du capital de départ (${info.startCap.toFixed(2)} $)` : ''}`;
         cell.addEventListener('click', () => { selected = { kind: 'day', key }; render(); $('detail').scrollIntoView({ behavior: 'smooth' }); });
       } else cell.disabled = true;
       grid.append(cell);

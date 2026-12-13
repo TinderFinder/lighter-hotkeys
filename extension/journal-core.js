@@ -95,26 +95,30 @@ export function dayKey(ms) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// { "2026-12-11": { pnl, trades, wins, losses } } from closed trades.
+// { "2026-12-11": { pnl, trades, wins, losses, startCap, pct } } from closed trades.
+// startCap = capital just before the day's first trade; pct = day PnL in % of it.
 export function dailyTotals(trades) {
   const days = {};
   for (const t of trades) {
     if (t.pnl === null || t.pnl === undefined) continue;
     const k = dayKey(t.closedAt);
-    const d = (days[k] ||= { pnl: 0, trades: 0, wins: 0, losses: 0 });
+    const d = (days[k] ||= { pnl: 0, trades: 0, wins: 0, losses: 0, firstOpen: Infinity, startCap: null });
     d.pnl += t.pnl; d.trades++;
     if (t.pnl > 0) d.wins++; else if (t.pnl < 0) d.losses++;
+    if (t.openedAt < d.firstOpen && Number.isFinite(t.before)) { d.firstOpen = t.openedAt; d.startCap = t.before; }
   }
+  for (const d of Object.values(days)) { d.pct = d.startCap > 0 ? (d.pnl / d.startCap) * 100 : null; delete d.firstOpen; }
   return days;
 }
 
 // Month totals of one year: index 0 = January.
 export function monthTotals(days, year) {
-  const months = Array.from({ length: 12 }, () => ({ pnl: 0, trades: 0, days: 0 }));
+  const months = Array.from({ length: 12 }, () => ({ pnl: 0, trades: 0, days: 0, wins: 0, losses: 0 }));
   for (const [k, d] of Object.entries(days)) {
     const [y, m] = k.split('-').map(Number);
     if (y !== year) continue;
-    months[m - 1].pnl += d.pnl; months[m - 1].trades += d.trades; months[m - 1].days++;
+    const mt = months[m - 1];
+    mt.pnl += d.pnl; mt.trades += d.trades; mt.days++; mt.wins += d.wins; mt.losses += d.losses;
   }
   return months;
 }
@@ -160,7 +164,7 @@ export function workbookSheets({ sessions, flows, trades }, year) {
   const yearTotal = months.reduce((a, m) => a + m.pnl, 0);
 
   const dayRows = Object.entries(days).filter(([k]) => k.startsWith(year + '-')).sort()
-    .map(([k, d]) => [k.split('-').reverse().join('/'), pnlCell(d.pnl), d.trades, d.wins, d.losses]);
+    .map(([k, d]) => [k.split('-').reverse().join('/'), pnlCell(d.pnl), d.pct === null ? null : Math.round(d.pct * 100) / 100, d.trades, d.wins, d.losses]);
 
   const flowRows = [...flows].sort((a, b) => a.at - b.at).map((f) => [fmtDate(f.at), fmtTime(f.at), f.amount > 0 ? 'Dépôt' : 'Retrait', { v: f.amount, s: 'money' }]);
 
@@ -171,7 +175,7 @@ export function workbookSheets({ sessions, flows, trades }, year) {
     { name: 'Sessions', cols: [11, 7, 7, 10, 11, 10, 10, 11, 11, 10, 8, 11, 10, 10],
       rows: [head('Date', 'Début', 'Fin', 'Durée (min)', 'Capital départ', 'Dépôts', 'Retraits', 'Capital fin', 'Résultat $', 'Résultat %', 'Trades', '% gagnants', 'Meilleur', 'Pire'),
         ...sessionRows, ...(sums.length ? [['Total', null, null, minutes(tradingTime(sessions)), null, null, null, null, { v: total, s: 'total' }]] : [])] },
-    { name: `Jours ${year}`, cols: [12, 11, 8, 9, 9], rows: [head('Jour', 'PnL $', 'Trades', 'Gagnants', 'Perdants'), ...dayRows] },
+    { name: `Jours ${year}`, cols: [12, 11, 11, 8, 9, 9], rows: [head('Jour', 'PnL $', 'PnL % capital', 'Trades', 'Gagnants', 'Perdants'), ...dayRows] },
     { name: 'Trades', cols: [11, 8, 8, 10, 8, 7, 9, 10, 9, 7, 10, 9],
       rows: [head('Date', 'Ouverture', 'Clôture', 'Durée (min)', 'Marché', 'Sens', 'Taille', 'Prix entrée', 'Mise $', 'Levier', 'PnL $', 'PnL %'), ...tradeRows] },
     { name: 'Dépôts et retraits', cols: [11, 8, 9, 10], rows: [head('Date', 'Heure', 'Type', 'Montant $'), ...flowRows] },

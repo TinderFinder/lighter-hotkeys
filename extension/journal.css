@@ -16,6 +16,7 @@ h2 { font-size: 16px; margin: 28px 0 10px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .kpi { background: #16181d; border: 1px solid #23272e; border-radius: 10px; padding: 10px 14px; }
 .kpi b { display: block; font: 700 20px ui-monospace, monospace; margin-top: 2px; }
+.kpi small { display: block; color: #8a8f98; font-size: 11px; margin-top: 2px; }
 .kpi span { color: #8a8f98; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 
 .calendar { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
@@ -24,13 +25,14 @@ h2 { font-size: 16px; margin: 28px 0 10px; }
 .mhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
 .mhead b { text-transform: capitalize; }
 .mhead small { color: #8a8f98; margin-left: 6px; }
-.mtime { margin: -2px 0 6px; font-size: 12px; color: #8a8f98; }
+.mtime { display: flex; justify-content: space-between; gap: 6px; margin: -2px 0 6px; font-size: 12px; color: #8a8f98; }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .dow { text-align: center; color: #6b7078; font-size: 11px; }
 .day { aspect-ratio: 1; border-radius: 5px; background: #1d2027; display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 11px; color: #8a8f98; border: 1px solid transparent; padding: 0; }
 .day.has { color: #fff; cursor: pointer; }
 .day.has .p { font: 600 9px ui-monospace, monospace; line-height: 1; margin-top: 1px; }
+.day.has .pp { font: 500 8px ui-monospace, monospace; line-height: 1; margin-top: 1px; opacity: .85; }
 .day.today { border-color: #4d8dff; }
 .day.sel { outline: 2px solid #fff; }
 .day.blank { background: none; }

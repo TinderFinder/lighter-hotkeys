@@ -110,3 +110,12 @@ test('timeInTrade adds trade durations, overlaps counted once; monthTradeTime sp
   const m = monthTradeTime([...trades, { openedAt: apr, closedAt: apr + 7 * M }], 2026);
   assert.equal(m[2], 29 * M); assert.equal(m[3], 7 * M); assert.equal(m[0], 0);
 });
+
+test('day % is PnL over the capital before the day\'s first trade; months add wins / losses', () => {
+  const t = (h, pnl, before) => ({ openedAt: new Date(2026, 4, 3, h).getTime(), closedAt: new Date(2026, 4, 3, h, 30).getTime(), pnl, before });
+  const days = dailyTotals([t(15, -2, 104), t(9, 4, 100), t(12, 2, 104)]);
+  const d = days['2026-05-03'];
+  assert.equal(d.startCap, 100); assert.equal(d.pnl, 4); assert.equal(d.pct, 4);
+  const m = monthTotals(days, 2026)[4];
+  assert.equal(m.wins, 2); assert.equal(m.losses, 1);
+});
