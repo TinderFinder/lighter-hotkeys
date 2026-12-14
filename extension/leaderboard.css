@@ -1,0 +1,34 @@
+/* Leaderboard: same palette as the profile page */
+.sub { color: var(--muted); margin: 6px 0 0; font-size: 13px; }
+.tabsRow .periods button { font-size: 13px; padding: 5px 14px; }
+.minT { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.podium:empty { display: none; }
+.card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px 14px; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(180deg, #1a1c26, #12131a); border: 1px solid var(--line); transition: transform .15s, border-color .15s; }
+.card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.card.r1 { border-color: #e2b34a; box-shadow: 0 0 24px rgba(226,179,74,.18); }
+.card.r2 { border-color: #aab2c8; } .card.r3 { border-color: #c88a5a; }
+.card .medal { position: absolute; top: 10px; left: 12px; font-size: 22px; }
+.card .pn { color: var(--white); font-size: 17px; margin-top: 4px; }
+.card .lv { color: var(--accent); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+.card .main { font-size: 26px; font-weight: 600; margin-top: 8px; color: var(--white); }
+.card .main.up { color: var(--up); } .card .main.down { color: var(--down); }
+.card .what { color: var(--muted); font-size: 11px; }
+.card .mini { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.card .mini b { color: var(--text); font-weight: 500; }
+.card .mini b.up { color: var(--up); } .card .mini b.down { color: var(--down); }
+.av { border-radius: 50%; display: grid; place-items: center; color: #0d0e13; font-weight: 700; font-style: normal; flex: none; }
+#table th.sort { cursor: pointer; white-space: nowrap; user-select: none; }
+#table th.sort:hover, #table th.on { color: var(--white); }
+#table td { white-space: nowrap; }
+#table td small { display: block; font-size: 11px; }
+tr.click { cursor: pointer; }
+tr.me td { background: rgba(180,184,255,.06); }
+.rank { width: 36px; text-align: center; color: var(--muted); }
+.pl { display: flex; align-items: center; gap: 10px; }
+.pl b { color: var(--white); font-weight: 600; display: block; }
+.pl small { color: var(--accent); font-size: 11px; }
+em.ok { color: var(--up); font-style: normal; } em.warn { color: var(--warn); font-style: normal; cursor: help; }
+.tableWrap { overflow-x: auto; }
+.foot { color: var(--dim); font-size: 12px; margin-top: 12px; }

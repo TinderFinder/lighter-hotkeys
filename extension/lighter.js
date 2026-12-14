@@ -142,5 +142,5 @@ export function createLighter({ network, privateKey, apiKeyIndex, accountIndex, 
 
   function stop() { closed = true; clearInterval(pingTimer); ws?.close(); }
 
-  return { init, setMarket, openWithSl, closePosition, updateLeverage, stop, get marketId() { return marketId; } };
+  return { init, setMarket, openWithSl, closePosition, updateLeverage, stop, authToken, get marketId() { return marketId; } };
 }

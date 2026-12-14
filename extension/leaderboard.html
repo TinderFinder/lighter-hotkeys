@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Classement · Lighter Hotkeys</title>
+  <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="leaderboard.css">
+  <script type="module" src="leaderboard.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <h1>🏆 Classement</h1>
+        <p class="sub">Tous les joueurs de Lighter Hotkeys inscrits. Clique sur un joueur pour voir son profil. Clique sur une colonne pour trier.</p>
+      </div>
+      <div class="actions">
+        <button id="refresh" class="round" title="Actualiser" aria-label="Actualiser">↻</button>
+        <button id="me" class="pill">👤 Mon profil</button>
+      </div>
+    </header>
+
+    <nav class="tabsRow">
+      <div class="periods" role="group" aria-label="Période">
+        <button data-p="d">Jour</button><button data-p="w">Semaine</button><button data-p="m" class="on">Mois</button><button data-p="all">Total</button>
+      </div>
+      <label class="minT"><input id="minTrades" type="checkbox" checked> Au moins 5 trades sur la période</label>
+    </nav>
+
+    <section id="podium" class="podium"></section>
+
+    <section class="tableWrap">
+      <table id="table">
+        <thead><tr id="head"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="empty" class="empty" hidden></p>
+    </section>
+    <p class="foot">✓ = PnL confirmé par Lighter. ⚠ = l'écart entre les trades envoyés par l'extension et le PnL lu chez Lighter est grand (trades passés ailleurs, ou données modifiées). Pour apparaître : overlay → ⚙ → 🏆 Classement : rejoindre.</p>
+  </main>
+  <div id="tip" class="tip" hidden></div>
+</body>
+</html>

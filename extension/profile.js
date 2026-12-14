@@ -1,6 +1,7 @@
 import { profileStats, tradeRoi, BUCKETS } from './profile-core.js';
 import { dailyTotals, dayKey, monthName } from './journal-core.js';
 import { formatDuration } from './trades.js';
+import { boardApi } from './board-api.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -9,19 +10,30 @@ const big = (x) => (x >= 1e6 ? '$' + (x / 1e6).toFixed(2) + 'M' : x >= 1e3 ? '$'
 const pct = (x, sign = true) => (x === null || !Number.isFinite(x) ? '—' : (sign && x > 0 ? '+' : '') + x.toFixed(1) + '%');
 const cls = (x) => (x > 0 ? 'up' : x < 0 ? 'down' : '');
 const dur = (ms) => (ms === null || ms === undefined ? '—' : formatDuration(ms));
-const ago = (ms) => (ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + ' min' : ms < 86400000 ? Math.round(ms / 3600000) + ' h' : Math.round(ms / 86400000) + ' j');
+const ago = (ms) => (ms = Math.max(0, ms), ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + ' min' : ms < 86400000 ? Math.round(ms / 3600000) + ' h' : Math.round(ms / 86400000) + ' j');
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const hue = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 
 let data = { trades: [], openTrades: {}, live: null, profile: {}, acct: '', network: '' };
 let period = '30', chartMode = 'pnl', calMonth = null, custom = { from: null, to: null };
 
+// profile.html?a=<account>: another player's profile, read from the leaderboard server (read only)
+const other = new URLSearchParams(location.search).get('a');
 async function load() {
+  if (other !== null) {
+    try {
+      const r = await boardApi({ action: 'player', account: Number(other) });
+      data = { trades: r.trades || [], openTrades: {}, live: null, profile: { pseudo: r.pseudo }, acct: String(r.account), network: 'mainnet', readOnly: true };
+    } catch (e) { $('name').textContent = 'Joueur introuvable'; $('acct').textContent = e.message; return; }
+    for (const id of ['editName', 'journal']) $(id).hidden = true;
+    render();
+    return;
+  }
   const s = await chrome.storage.local.get(['trades', 'openTrades', 'live', 'profile', 'cfg']);
   data = { trades: s.trades || [], openTrades: s.openTrades || {}, live: s.live || null, profile: s.profile || {}, acct: s.cfg?.accountIndex ?? '', network: s.cfg?.network || '' };
   render();
 }
-chrome.storage.onChanged.addListener((c) => { if (c.trades || c.openTrades || c.live || c.profile) load(); });
+chrome.storage.onChanged.addListener((c) => { if (other === null && (c.trades || c.openTrades || c.live || c.profile)) load(); });
 
 function range() {
   const now = Date.now();
@@ -225,6 +237,7 @@ $('nameInput').addEventListener('blur', saveName);
 $('copyId').addEventListener('click', () => { if (data.acct !== '') navigator.clipboard.writeText(String(data.acct)); });
 $('refresh').addEventListener('click', load);
 $('journal').addEventListener('click', () => window.open(chrome.runtime.getURL('journal.html'), '_blank'));
+$('board').addEventListener('click', () => window.open(chrome.runtime.getURL('leaderboard.html'), '_blank'));
 $('share').addEventListener('click', async () => {
   const { label, from, to } = range();
   const s = profileStats({ trades: data.trades, from, to });

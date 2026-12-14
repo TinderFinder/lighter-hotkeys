@@ -84,6 +84,7 @@
       <button id="sessBtn">▶ Démarrer une session</button>
       <button id="journalBtn" class="ghost" title="Sessions, calendrier de l'année, export Excel">📒 Journal</button>
       <button id="profileBtn" class="ghost" title="Ton profil : PnL, winrate, graphique, stats par marché">👤</button>
+      <button id="boardBtn" class="ghost" title="Classement des joueurs">🏆</button>
     </div>
     <div id="sessInfo" class="small" hidden></div>
   </section>
@@ -107,6 +108,9 @@
     <label>Touche historique <input id="keyHist" class="keyPick" readonly></label>
     <label>Historique : bascule <input id="histToggle" type="checkbox" title="Coché : un appui affiche, un autre cache. Décoché : l'historique s'affiche tant que la touche est maintenue."></label>
     <button id="save">Enregistrer et connecter</button>
+    <button id="joinBtn" class="ghost">🏆 Classement : rejoindre</button>
+    <p id="boardState" class="small hint"></p>
+    <button id="leaveBtn" class="ghost" hidden>Quitter le classement</button>
     <p class="small hint">Utilise une clé dédiée (index 4 à 254), révocable dans Lighter. Elle reste dans ce navigateur.</p>
   </details>
 
@@ -128,6 +132,29 @@
       <button id="updApply">Appliquer</button>
     </div>
   </section>
+
+  <!-- leaderboard join: takes the whole overlay -->
+  <div id="join" hidden role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <div class="joinBox">
+      <div id="joinStep1">
+        <h2 id="joinTitle">🏆 Rejoindre le classement</h2>
+        <p class="small">Pas de compte à créer : ton compte Lighter suffit. Lighter confirme qu'il est à toi, ta clé reste sur ce PC.</p>
+        <label class="small">Ton pseudo <input id="joinPseudo" maxlength="24" placeholder="2 à 24 caractères"></label>
+        <div class="joinBtns"><button id="joinNext">Continuer</button><button id="joinCancel" class="ghost">Annuler</button></div>
+      </div>
+      <div id="joinStep2" hidden>
+        <h2>Récupérer tes statistiques ?</h2>
+        <p class="small">Tu as déjà des trades enregistrés. Tu veux les garder dans ton profil et le classement ?</p>
+        <div class="joinBtns"><button id="joinKeep">Oui, les garder</button><button id="joinFresh" class="danger">Non, repartir de zéro</button></div>
+      </div>
+      <div id="joinStep3" hidden>
+        <h2>Tu es sûr ?</h2>
+        <p class="small"><b>Toutes les données seront effacées</b> : trades, sessions, journal, sur ce PC et sur le serveur. Tu repars de zéro aujourd'hui.</p>
+        <div class="joinBtns"><button id="joinWipe" class="danger">Oui, tout effacer</button><button id="joinBack" class="ghost">Retour</button></div>
+      </div>
+      <p id="joinMsg" class="small" role="status"></p>
+    </div>
+  </div>
 
   <!-- patch notes: "what's new" after an update, or the full history -->
   <div id="notes" hidden role="dialog" aria-modal="true" aria-labelledby="notesTitle">

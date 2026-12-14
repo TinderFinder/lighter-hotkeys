@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.1.0",
+    "date": "2026-12-14",
+    "notes": [
+      "🏆 Classement entre tous les joueurs : tri par chaque stat (PnL $ et %, winrate, trades, volume, profit factor, séries, temps de jeu…), sur jour / semaine / mois / total, podium en cartes de joueur.",
+      "Clic sur un joueur : son profil complet (graphique, calendrier, stats par marché).",
+      "Sans compte : ton compte Lighter suffit. ⚙ → 🏆 Classement : rejoindre. Choix du pseudo, puis garder tes stats ou repartir de zéro (avec confirmation).",
+      "Tes trades sont envoyés tout seuls ; sur un autre PC, rejoindre à nouveau récupère ton historique.",
+      "Le PnL est vérifié chez Lighter (✓), un écart est signalé (⚠)."
+    ]
+  },
+  {
     "version": "2.0.0",
     "date": "2026-12-13",
     "notes": [

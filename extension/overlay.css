@@ -141,7 +141,7 @@ button.ghost { background: transparent; border: 1px solid #4d8dff; color: #cfe0f
 
 /* trading session */
 #session { margin: .7rem 0 0; padding-top: .55rem; border-top: 1px solid #262a31; }
-.sessBtns { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) auto; gap: .4rem; }
+.sessBtns { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) auto auto; gap: .4rem; }
 .sessBtns button { margin: 0; padding: .4rem .3rem; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sessBtn { background: #1f6f43; }
 #sessBtn.stop { background: #8a2b2d; }
@@ -177,3 +177,15 @@ input.pct:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(77,14
 #quickRev { padding-top: .45rem; border-top: 1px solid #2b3038; }
 #quickRev .ql.rev { color: #f5a623; font-weight: 600; }
 .cap span { letter-spacing: .04em; }
+
+/* leaderboard join screen: covers the whole overlay */
+#join { position: fixed; inset: 0; z-index: 11; display: grid; place-items: center; padding: .7rem; background: rgba(5,6,8,.94); }
+#join[hidden] { display: none; }
+.joinBox { width: 100%; background: #16181d; border: 1px solid #2b3038; border-radius: .6rem; padding: .9rem; text-shadow: none; }
+.joinBox h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.joinBox label { display: flex; flex-direction: column; gap: .3rem; margin-top: .6rem; }
+.joinBox input { width: 100%; max-width: none; }
+.joinBtns { display: grid; gap: .4rem; margin-top: .8rem; }
+.joinBtns button { margin: 0; }
+button.danger { background: #3a1517; border: 1px solid #ff4d4f; color: #ffb3b4; }
+#joinMsg:empty { display: none; }

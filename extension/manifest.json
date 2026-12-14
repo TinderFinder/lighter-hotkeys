@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Lighter Hotkeys",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Long / short / close en une touche avec SL groupé, et compteur d'actions sur 60 s.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://mainnet.zklighter.elliot.ai/*",
     "https://api.testnet.lighter.xyz/*",
-    "https://raw.githubusercontent.com/*"
+    "https://raw.githubusercontent.com/*",
+    "https://apodhnwrhpvdvdvjwqdx.supabase.co/*"
   ],
   "content_scripts": [
     {

@@ -3,6 +3,7 @@ import { computeOrder, positionPnl, slGap } from './sizing.js';
 import { createLighter } from './lighter.js';
 import { cmpVersion, notesBetween } from './version.js';
 import { onPositions, settle, addTrades, formatDuration } from './trades.js';
+import { boardApi } from './board-api.js';
 import { flowAmount, addFlow, sessionSummary, IDLE_MS, lastEventAt, trimIdle } from './journal-core.js';
 
 const MAX_PRICE_AGE_MS = 1000; // refuse an order if the last price is older than this
@@ -468,6 +469,83 @@ for (const [action, id] of KEY_FIELDS) {
     el.blur();
   });
 }
+
+// ---------- leaderboard: join (full screen, keep or wipe the stats) and automatic sending ----------
+// board = { account, key, pseudo }: the secret key proves to the server it is still us (no account, no password).
+let board = (await chrome.storage.local.get('board')).board || null;
+const showBoardState = () => { $('boardState').textContent = board ? `Inscrit au classement : ${board.pseudo} (compte #${board.account}).` : ''; $('joinBtn').textContent = board ? '🏆 Classement : changer de pseudo / réinscrire' : '🏆 Classement : rejoindre'; $('leaveBtn').hidden = !board; };
+showBoardState();
+const joinStep = (n) => { for (const i of [1, 2, 3]) $('joinStep' + i).hidden = i !== n; $('joinMsg').textContent = ''; };
+$('joinBtn').addEventListener('click', async () => {
+  if (cfg.network !== 'mainnet') return say('Classement : passe en mainnet dans ⚙ (le testnet ne compte pas).', 'err');
+  if (!lighter) return say('Connecte-toi d\'abord (⚙).', 'err');
+  const { profile = {} } = await chrome.storage.local.get('profile');
+  $('joinPseudo').value = board?.pseudo || profile.pseudo || '';
+  joinStep(1); $('join').hidden = false; $('joinPseudo').focus();
+});
+const closeJoin = () => { $('join').hidden = true; e_blur(); };
+$('joinCancel').addEventListener('click', closeJoin);
+$('join').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeJoin(); e.stopPropagation(); });
+$('joinNext').addEventListener('click', () => {
+  const p = $('joinPseudo').value.trim();
+  if (p.length < 2) { $('joinMsg').textContent = 'Pseudo : 2 caractères minimum.'; return; }
+  if (journal.length || sessions.length) joinStep(2); else doJoin(false);
+});
+$('joinPseudo').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinNext').click(); });
+$('joinKeep').addEventListener('click', () => doJoin(false));
+$('joinFresh').addEventListener('click', () => joinStep(3));
+$('joinBack').addEventListener('click', () => joinStep(2));
+$('joinWipe').addEventListener('click', () => doJoin(true));
+
+async function doJoin(fresh) {
+  $('joinMsg').textContent = 'Vérification chez Lighter…';
+  try {
+    const pseudo = $('joinPseudo').value.trim();
+    const r = await boardApi({ action: 'join', account: Number(cfg.accountIndex), pseudo, authToken: lighter.authToken(), fresh,
+      trades: fresh ? [] : journal, sessions: fresh ? [] : sessions });
+    board = { account: Number(cfg.accountIndex), key: r.key, pseudo: r.pseudo };
+    const { profile = {} } = await chrome.storage.local.get('profile');
+    if (fresh) {
+      journal = []; sessions = []; flows = []; session = null;
+      await chrome.storage.local.set({ trades: [], sessions: [], flows: [], session: null });
+    } else {
+      // another PC may have sent trades before: bring them back here
+      journal = addTrades(journal, r.trades || []);
+      const starts = new Set(sessions.map((x) => x.start));
+      sessions = [...sessions, ...(r.sessions || []).filter((x) => x.end && !starts.has(x.start))].sort((a, b) => a.start - b.start);
+      await chrome.storage.local.set({ trades: journal, sessions });
+    }
+    await chrome.storage.local.set({ board, profile: { ...profile, pseudo: r.pseudo } });
+    pushedSig = sig();
+    renderHistory(); renderSession(); showBoardState();
+    closeJoin();
+    say(`Classement rejoint : ${r.pseudo}.`, 'okmsg');
+  } catch (e) { $('joinMsg').textContent = 'Refusé : ' + e.message; }
+}
+
+// send the trades when they change (at most once a minute), and every 10 min anyway so the periods stay fresh
+let pushedSig = '', pushedAt = 0;
+const sig = () => `${journal.length}|${journal[0]?.closedAt}|${journal[0]?.pnl}|${sessions.length}|${board?.pseudo}`;
+setInterval(async () => {
+  if (!board || cfg.network !== 'mainnet' || Number(cfg.accountIndex) !== board.account) return;
+  if (sig() === pushedSig && Date.now() - pushedAt < 600000) return;
+  const { profile = {} } = await chrome.storage.local.get('profile');
+  try {
+    const r = await boardApi({ action: 'push', account: board.account, key: board.key, pseudo: profile.pseudo || board.pseudo, trades: journal, sessions });
+    if (r.pseudo !== board.pseudo) { board = { ...board, pseudo: r.pseudo }; chrome.storage.local.set({ board }); showBoardState(); }
+    pushedSig = sig(); pushedAt = Date.now();
+  } catch (e) {
+    pushedAt = Date.now(); // retry in 10 min, not every minute
+    if (e.status === 401) { board = null; chrome.storage.local.remove('board'); showBoardState(); say('Classement : réinscris-toi (⚙ → 🏆).', 'err'); }
+  }
+}, 60000);
+// leaving deletes this player from the server (trades stay on this PC)
+$('leaveBtn').addEventListener('click', async () => {
+  if (!board || !confirm('Quitter le classement ? Ton profil et tes trades seront supprimés du serveur (ils restent sur ce PC).')) return;
+  try { await boardApi({ action: 'leave', account: board.account, key: board.key }); } catch (e) { if (e.status !== 401) return say('Classement : ' + e.message, 'err'); }
+  board = null; await chrome.storage.local.remove('board'); showBoardState(); say('Tu as quitté le classement.', 'okmsg');
+});
+$('boardBtn').addEventListener('click', () => window.open(chrome.runtime.getURL('leaderboard.html'), '_blank'));
 
 // ---------- versions: patch notes and update check ----------
 const REPO_RAW = 'https://raw.githubusercontent.com/TinderFinder/lighter-hotkeys/main/extension/';
