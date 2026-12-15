@@ -189,3 +189,8 @@ input.pct:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(77,14
 .joinBtns button { margin: 0; }
 button.danger { background: #3a1517; border: 1px solid #ff4d4f; color: #ffb3b4; }
 #joinMsg:empty { display: none; }
+
+/* fast SL switch, next to the "Stop loss" label */
+button.tog { width: auto; margin: 0 0 0 .3rem; padding: .05rem .4rem; font: 600 .65rem/1.4 system-ui; letter-spacing: .03em; text-transform: none;
+  background: transparent; color: #8a8f98; border: 1px solid #3a3f48; border-radius: 1rem; vertical-align: 1px; }
+button.tog.on { color: #f5a623; border-color: #f5a623; background: rgba(245,166,35,.12); }

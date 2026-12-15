@@ -50,3 +50,11 @@ export function computeOrder({ side, bid, ask, balance, leverage, slMode, slValu
     slPrice: long ? down(sl * 0.99, priceDecimals) : up(sl * 1.01, priceDecimals),
   };
 }
+
+// Fast SL (done by the extension, on top of Lighter's SL which waits for the mark price):
+// the book has reached the SL level. Long: best bid at or under it. Short: best ask at or over it.
+export function fastSlHit(watch, sign, tick) {
+  if (!watch || !tick || !(watch.trigger > 0)) return false;
+  if ((watch.side === 'long') !== (sign > 0)) return false; // not the position we set it for
+  return watch.side === 'long' ? tick.bid > 0 && tick.bid <= watch.trigger : tick.ask > 0 && tick.ask >= watch.trigger;
+}

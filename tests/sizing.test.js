@@ -62,3 +62,16 @@ test('size follows the % of capital put in; SL in % cap still means % of the who
   assert.equal(computeOrder({ ...base, sizePct: 0 }).ok, false);
   assert.equal(computeOrder({ ...base, sizePct: 150 }).ok, false);
 });
+
+test('fastSlHit: long closes when bid reaches the SL, short when ask does; wrong side or no tick: no', async () => {
+  const { fastSlHit } = await import('../extension/sizing.js');
+  const L = { side: 'long', trigger: 100 }, S = { side: 'short', trigger: 100 };
+  assert.equal(fastSlHit(L, 1, { bid: 100.5, ask: 100.6 }), false);
+  assert.equal(fastSlHit(L, 1, { bid: 100, ask: 100.1 }), true);
+  assert.equal(fastSlHit(L, 1, { bid: 99, ask: 99.1 }), true);
+  assert.equal(fastSlHit(S, -1, { bid: 99.8, ask: 99.9 }), false);
+  assert.equal(fastSlHit(S, -1, { bid: 99.9, ask: 100 }), true);
+  assert.equal(fastSlHit(L, -1, { bid: 50, ask: 50 }), false); // position is now a short: not ours
+  assert.equal(fastSlHit(L, 1, null), false);
+  assert.equal(fastSlHit(null, 1, { bid: 1, ask: 1 }), false);
+});

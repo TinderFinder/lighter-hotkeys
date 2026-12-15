@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.2.0",
+    "date": "2026-12-15",
+    "notes": [
+      "⚡ SL rapide (bouton à côté de « Stop loss », activé par défaut) : l'extension ferme au marché dès que le carnet touche ton SL, sans attendre le prix mark de Lighter qui traîne.",
+      "Le SL Lighter reste en secours si le PC ou l'onglet est fermé. Marche pour les trades ouverts avec L / S / R."
+    ]
+  },
+  {
     "version": "2.1.0",
     "date": "2026-12-14",
     "notes": [
